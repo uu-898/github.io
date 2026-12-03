@@ -2,7 +2,7 @@
 
 **Your Name** · Master's applicant · [Field, e.g. Artificial Intelligence / Multi-Agent Systems]
 
-<!-- TODO: 用 2-3 句话替换下面这段自我介绍。-->
+<!-- TODO: replace the paragraph below with a 2-3 sentence introduction. -->
 I research multi-agent systems and LLM-driven coordination. My work focuses on how autonomous
 agents negotiate shared constraints — capability and scheduling — to reach verifiable, executable
 agreements without a central coordinator.
@@ -22,6 +22,6 @@ agreements without a central coordinator.
 
 ## Contact
 
-- Email: `you@example.com` <!-- TODO: 替换 -->
-- GitHub: `https://github.com/yourname` <!-- TODO: 替换 -->
-- LinkedIn: `https://linkedin.com/in/yourname` <!-- TODO: 替换 -->
+- Email: `you@example.com` <!-- TODO: replace -->
+- GitHub: `https://github.com/yourname` <!-- TODO: replace -->
+- LinkedIn: `https://linkedin.com/in/yourname` <!-- TODO: replace -->

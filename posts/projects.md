@@ -1,8 +1,15 @@
-# Interactive Projects
+# Projects
 
-Live demos you can click and run right in the browser — no installation.
+## SQL & Tableau Dashboard — Outdoor Gear
 
-## Negotiation Lab (三 Agent 双约束协商平台)
+A data analysis dashboard built with SQL and Tableau, covering the full pipeline from data
+ingestion and transformation to an interactive visualization. <!-- TODO: refine this description -->
+
+- **Type:** Data visualization project
+- **Deliverable:** Tableau dashboard export (PDF)
+- <a class="btn" href="./assets/sql-tableau-dashboard.pdf" target="_blank">View PDF</a>
+
+## Negotiation Lab (Three-Agent Dual-Constraint Negotiation Platform)
 
 Three heterogeneous manufacturing agents (cutting / drilling / assembly), each driven by an LLM,
 negotiate **both** capability and sequencing constraints in a single session and produce a
@@ -18,8 +25,8 @@ verifiable production plan.
   information-isolation audit.
 
 <div class="demo-hint">
-  This panel is served from a separate Render web service (free tier). After you deploy it (see
-  <code>部署与使用说明.md</code>), replace the <code>src</code> below with your service URL, e.g.
+  This panel is served from a separate Render web service (free tier). After you deploy it (see the
+  deployment guide), replace the <code>src</code> below with your service URL, e.g.
   <code>https://negotiation-lab.onrender.com</code>.
 </div>
 

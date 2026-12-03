@@ -1,7 +1,7 @@
 # Videos
 
-<!-- TODO: 把视频上传 YouTube 后，复制“嵌入”代码（Share → Embed）里的 src，
-     替换下面 iframe。一个视频一个 h3 小节。 -->
+<!-- TODO: after uploading to YouTube, copy the embed src (Share → Embed) and replace the iframe
+     below. One h3 section per video. -->
 
 ## Demo walkthrough: Negotiation Lab
 
@@ -15,7 +15,7 @@ visualization panel works.
 
 ## Project presentation
 
-<!-- TODO: 第二个视频。 -->
+<!-- TODO: second video. -->
 Brief talk / presentation recording.
 
 <iframe width="100%" height="440" src="https://www.youtube.com/embed/VIDEO_ID"
