@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Multi-Agent Negotiation of Joint Constraints · Junyu ZHANG</title>
+<link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+<div class="page">
+  <a class="back" href="../index.html">← Back to home</a>
+
+  <h1>Multi-Agent Negotiation of Joint Constraints</h1>
+  <p class="meta">Three LLM agents negotiate capability and scheduling constraints</p>
+  <div class="tags">
+    <span class="tag">LLM</span><span class="tag">Python</span>
+    <span class="tag">Multi-agent</span><span class="tag">Constraint Solving</span>
+  </div>
+
+  <p>
+    Three heterogeneous manufacturing agents (cutting / drilling / assembly), each driven by an
+    LLM, negotiate <b>both</b> capability and sequencing constraints in a single session and
+    produce a verifiable production plan.
+  </p>
+
+  <h2>Live demo</h2>
+  <div class="note">
+    The backend is not deployed yet. Once it is running on Render, the panel below becomes
+    interactive — click <b>Run</b> to launch a fresh negotiation, or <b>Compare</b> the three
+    meeting modes side by side.
+  </div>
+  <!-- TODO: replace the src with your real Render URL after deployment -->
+  <iframe class="demo" src="https://negotiation-lab.onrender.com"
+          title="Negotiation Lab live demo" loading="lazy"></iframe>
+  <a class="btn" href="https://negotiation-lab.onrender.com" target="_blank" rel="noopener">Open full screen ↗</a>
+
+  <h2>How it works</h2>
+  <ul>
+    <li>Three agents each hold private facts (capability + scheduling).</li>
+    <li>They negotiate through free talk / independent report / structured protocol.</li>
+    <li>The result view shows the transcript, an information-isolation audit, and a
+        feasibility / execution report.</li>
+  </ul>
+
+  <p>
+    <!-- TODO: link to the code repository when ready -->
+  </p>
+</div>
+</body>
+</html>
