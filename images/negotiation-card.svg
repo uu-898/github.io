@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750">
+  <rect width="1200" height="750" fill="#0f172a"/>
+
+  <line x1="600" y1="357" x2="600" y2="414" stroke="#475569" stroke-width="2" stroke-dasharray="6 7"/>
+  <line x1="493" y1="541" x2="543" y2="513" stroke="#475569" stroke-width="2" stroke-dasharray="6 7"/>
+  <line x1="707" y1="541" x2="657" y2="513" stroke="#475569" stroke-width="2" stroke-dasharray="6 7"/>
+
+  <circle cx="600" cy="275" r="82" fill="#1e293b" stroke="#3b82f6" stroke-width="3"/>
+  <text x="600" y="262" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="44" font-weight="bold" fill="#3b82f6">A</text>
+  <text x="600" y="298" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#cbd5e1">Cutting Station</text>
+
+  <circle cx="422" cy="582" r="82" fill="#1e293b" stroke="#f59e0b" stroke-width="3"/>
+  <text x="422" y="569" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="44" font-weight="bold" fill="#f59e0b">B</text>
+  <text x="422" y="605" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#cbd5e1">Drilling Station</text>
+
+  <circle cx="778" cy="582" r="82" fill="#1e293b" stroke="#10b981" stroke-width="3"/>
+  <text x="778" y="569" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="44" font-weight="bold" fill="#10b981">C</text>
+  <text x="778" y="605" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13.5" fill="#cbd5e1">Assembly Station</text>
+
+  <circle cx="600" cy="480" r="66" fill="#f8fafc"/>
+  <text x="600" y="492" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="bold" fill="#0f172a">100%</text>
+
+  <rect x="285" y="247" width="225" height="56" rx="12" fill="#1e293b" stroke="#3b82f6" stroke-width="2.5"/>
+  <text x="397" y="283" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="bold" fill="#ffffff">I want to drill !</text>
+</svg>
