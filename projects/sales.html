@@ -5,34 +5,280 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Sales Performance Analysis - Outdoor Gear Co. · Junyu ZHANG</title>
 <link rel="stylesheet" href="../assets/site.css" />
+<style>
+  :root{--blue:#1f77b4;--blue-d:#17639c;--blue-soft:#3e7ea8;}
+  .page{max-width:1100px;}
+  /* top bar with prominent PDF button */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;}
+  .topbar .back{display:inline-block;font-size:14px;color:var(--blue);text-decoration:none;}
+  .topbar .back:hover{text-decoration:underline;}
+  .btn-pdf{display:inline-block;background:var(--blue);color:#fff;padding:11px 20px;border-radius:9px;
+           text-decoration:none;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(31,119,180,.25);white-space:nowrap;}
+  .btn-pdf:hover{background:var(--blue-d);}
+  h1{font-size:30px;color:#111418;}
+  .meta{color:var(--muted);font-size:14px;margin:0 0 16px;}
+  .tags{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 26px;}
+  .tag{font-size:12px;line-height:1;padding:6px 11px;border-radius:99px;background:#e8f1f8;color:var(--blue-d);}
+  .lead{font-size:16px;color:#2a3140;line-height:1.75;margin:6px 0 22px;}
+  /* blue section headings (restore original PDF look) */
+  h2{font-size:20px;font-weight:600;margin:36px 0 12px;color:var(--blue);}
+  h3{font-size:16px;font-weight:600;margin:22px 0 8px;color:#111418;}
+  p{font-size:15px;line-height:1.75;color:#2a3140;margin:10px 0;}
+  .section-note{font-size:13px;color:var(--muted);margin:6px 0 0;}
+  /* data model cards — blue header cells like the PDF */
+  .tables{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:18px 0;}
+  .table-card{border:1px solid #d7e2ec;border-radius:8px;overflow:hidden;}
+  .table-card h3{margin:0;padding:11px 14px;background:#f2f7fb;color:var(--blue);font-size:13.5px;font-weight:600;border-bottom:1px solid #d7e2ec;}
+  .table-card table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  .table-card tr{border-bottom:1px solid #e3e9ef;}
+  .table-card tr:last-child{border-bottom:none;}
+  .table-card td{padding:6px 14px;vertical-align:top;}
+  .table-card td.k{color:#fff;background:var(--blue-soft);white-space:nowrap;width:44%;}
+  .table-card td.v{color:#111418;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;}
+  .join-note{font-size:13.5px;color:var(--muted);margin:4px 0 0;}
+  .join-note code{color:var(--blue-d);}
+  /* code blocks */
+  pre{background:#0f172a;color:#e2e8f0;padding:18px 20px;border-radius:10px;overflow-x:auto;
+      font-size:12.8px;line-height:1.62;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:12px 0;}
+  pre code{font-family:inherit;}
+  .code-label{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;color:#fff;
+      background:var(--blue);padding:3px 9px;border-radius:6px;margin:16px 0 0;}
+  /* chart cards */
+  .charts{display:grid;grid-template-columns:1fr;gap:18px;margin:18px 0;}
+  .chart-card{border:1px solid #d7e2ec;border-radius:12px;padding:20px 20px 12px;}
+  .chart-card h3{font-size:15px;font-weight:600;margin:0 0 4px;}
+  .chart-card .cap{font-size:12.5px;color:var(--muted);margin:0 0 16px;}
+  .chart-card .cap-lg{font-size:15px;color:#2a3140;margin:0 0 16px;}
+  .chart-box{position:relative;height:340px;}
+  .chart-box.wide{height:360px;}
+  .shot{width:100%;height:auto;display:block;border:1px solid #d7e2ec;border-radius:8px;}
+  /* footer — full original disclaimer block */
+  .page-foot{margin-top:48px;padding-top:18px;border-top:1px solid #c9d2db;}
+  .page-foot p{margin:4px 0;font-size:13px;color:var(--muted);}
+  .page-foot a{color:var(--blue);text-decoration:none;}
+  .page-foot a:hover{text-decoration:underline;}
+  .page-foot .cr{margin-top:8px;}
+  @media (max-width:860px){
+    .topbar{flex-wrap:wrap;}
+    .tables{grid-template-columns:1fr;}
+    .chart-box,.chart-box.wide{height:280px;}
+  }
+</style>
 </head>
 <body>
 <div class="page">
-  <a class="back" href="../index.html">← Back to home</a>
+  <div class="topbar">
+    <a class="back" href="../index.html">← Back to home</a>
+    <a class="btn-pdf" href="../assets/sql-tableau-dashboard.pdf" target="_blank" rel="noopener">⬇ Download original PDF</a>
+  </div>
 
-  <h1>Sales Performance Analysis - Outdoor Gear Co.</h1>
-  <p class="meta">Data analysis and dashboard built with SQL and Tableau</p>
+  <h1>Sales Performance Analysis — Outdoor Gear Co.</h1>
   <div class="tags">
     <span class="tag">SQL</span><span class="tag">Tableau</span>
     <span class="tag">Data Analysis</span><span class="tag">Visualization</span>
+    <span class="tag">Python</span>
   </div>
 
+  <h2>Task &amp; Background</h2>
   <p>
-    An end-to-end sales performance analysis for an outdoor gear company — from data ingestion
-    and transformation in SQL to an interactive Tableau dashboard.
+    The Outdoor Gear Company has seen a revenue plateau over the past fiscal year despite steady
+    marketing expenditure increase. A data-driven diagnosis is needed to review the historical sales
+    performance and to determine <strong>when</strong> and <strong>where</strong> the company should focus its sales expenses in the
+    coming budget cycle.
   </p>
 
-  <h2>Dashboard</h2>
-  <iframe class="demo" src="../assets/sql-tableau-dashboard.pdf"
-          title="Sales Performance Dashboard (PDF)"></iframe>
-  <a class="btn" href="../assets/sql-tableau-dashboard.pdf" target="_blank" rel="noopener">Open PDF ↗</a>
+  <h2>Data overview</h2>
+  <p>
+    Three tables from the sales database are joined to answer the question. The fact table holds
+    every order line; the two dimension tables describe products and customers.
+  </p>
+  <div class="tables">
+    <div class="table-card">
+      <h3>dim_products.csv</h3>
+      <table>
+        <tr><td class="k">product_key</td><td class="v">1</td></tr>
+        <tr><td class="k">product_id</td><td class="v">210</td></tr>
+        <tr><td class="k">product_name</td><td class="v">HL Road Frame - Black - 58</td></tr>
+        <tr><td class="k">category_id</td><td class="v">CO_RF</td></tr>
+        <tr><td class="k">category</td><td class="v">Components</td></tr>
+        <tr><td class="k">subcategory</td><td class="v">Road Frames</td></tr>
+        <tr><td class="k">maintenance</td><td class="v">Yes</td></tr>
+        <tr><td class="k">cost</td><td class="v">0</td></tr>
+        <tr><td class="k">product_line</td><td class="v">Road</td></tr>
+        <tr><td class="k">start_date</td><td class="v">2003/7/1</td></tr>
+      </table>
+    </div>
+    <div class="table-card">
+      <h3>dim_customers.csv</h3>
+      <table>
+        <tr><td class="k">customer_key</td><td class="v">1</td></tr>
+        <tr><td class="k">customer_id</td><td class="v">11000</td></tr>
+        <tr><td class="k">customer_number</td><td class="v">AW00011000</td></tr>
+        <tr><td class="k">first_name</td><td class="v">Jon</td></tr>
+        <tr><td class="k">last_name</td><td class="v">Yang</td></tr>
+        <tr><td class="k">country</td><td class="v">Australia</td></tr>
+        <tr><td class="k">marital_status</td><td class="v">Married</td></tr>
+        <tr><td class="k">gender</td><td class="v">Male</td></tr>
+        <tr><td class="k">birthdate</td><td class="v">1971/10/6</td></tr>
+        <tr><td class="k">create_date</td><td class="v">2025/10/6</td></tr>
+      </table>
+    </div>
+    <div class="table-card">
+      <h3>fact_sales.csv</h3>
+      <table>
+        <tr><td class="k">order_number</td><td class="v">SO54496</td></tr>
+        <tr><td class="k">product_key</td><td class="v">282</td></tr>
+        <tr><td class="k">customer_key</td><td class="v">5400</td></tr>
+        <tr><td class="k">order_date</td><td class="v">2013/3/16</td></tr>
+        <tr><td class="k">shipping_date</td><td class="v">2013/3/23</td></tr>
+        <tr><td class="k">due_date</td><td class="v">2013/3/28</td></tr>
+        <tr><td class="k">sales_amount</td><td class="v">25</td></tr>
+        <tr><td class="k">quantity</td><td class="v">1</td></tr>
+        <tr><td class="k">price</td><td class="v">25</td></tr>
+      </table>
+    </div>
+  </div>
+  <p class="join-note">Those three tables are joined by <code>product_key</code> and <code>customer_key</code>.</p>
 
-  <h2>Highlights</h2>
+  <h2>Task analysis</h2>
+  <p>
+    With the objective of providing data-driven support for leadership decision-making on the
+    issues outlined above, key data elements are extracted from the database and visualized through
+    clear charts that highlight the underlying problems. Tasks include:
+  </p>
+
+  <span class="code-label">SQL · Historical sales performance</span>
+  <pre><code>WITH monthly_product_sales AS (
+    SELECT
+        DATEFROMPARTS(YEAR(f.order_date), MONTH(f.order_date), 1) AS month_date,
+        FORMAT(f.order_date, 'yyyy-MMM', 'en-US')           AS order_month,
+        SUM(f.sales_amount)                                  AS sales_amount
+    FROM gold.fact_sales f
+    JOIN gold.dim_products p
+      ON p.product_key = f.product_key
+    GROUP BY DATEFROMPARTS(YEAR(f.order_date), MONTH(f.order_date), 1),
+             FORMAT(f.order_date, 'yyyy-MMM', 'en-US')
+)
+SELECT
+    month_date,
+    order_month,
+    sales_amount,
+    AVG(sales_amount) OVER ()           AS avg_sales,
+    sales_amount - AVG(sales_amount) OVER () AS diff_avg,
+    CASE
+        WHEN sales_amount &gt; AVG(sales_amount) OVER () THEN 'Above Avg'
+        WHEN sales_amount &lt; AVG(sales_amount) OVER () THEN 'Below Avg'
+        ELSE 'Avg'
+    END AS avg_change
+FROM monthly_product_sales
+ORDER BY month_date;</code></pre>
+  <p class="section-note">A bar chart showing sales data by category and month; deviation from the mean is also included (<code>diff_avg</code>).</p>
+
+  <span class="code-label">SQL · When to allocate sales resources</span>
+  <pre><code>SELECT
+    p.category,
+    MONTH(f.order_date)   AS order_month,
+    SUM(f.sales_amount)   AS total_sales,
+    SUM(f.quantity)       AS total_quantity
+FROM gold.fact_sales f
+LEFT JOIN gold.dim_products p
+  ON p.product_key = f.product_key
+WHERE f.order_date IS NOT NULL
+GROUP BY p.category, MONTH(f.order_date)
+ORDER BY p.category, order_month;</code></pre>
+  <p class="section-note">The seasonal pattern of sales can be observed, which should be considered when making sales resource allocation decisions at different times of the year.</p>
+
+  <h2>Where to allocate sales resources</h2>
+
+  <h3>1. PRODUCT</h3>
+  <p>
+    In this company, sales across different product categories are not evenly distributed, which
+    means it is important to develop tailored strategies and plan expenditures according to the
+    circumstances of each category. Consequently, this report includes a pie chart for the sales
+    share by product category.
+  </p>
+  <span class="code-label">SQL · Sales share by category</span>
+  <pre><code>SELECT
+    category,
+    SUM(sales_amount) AS total_sales
+FROM gold.fact_sales f
+LEFT JOIN gold.dim_products p
+  ON p.product_key = f.product_key
+GROUP BY category;</code></pre>
+
+  <h3>2. CUSTOMER</h3>
+  <p>
+    A customer profile is necessary under a tight marketing budget. We can extract two dimensions
+    (<strong>total_spending</strong>; <strong>lifespan</strong>) of our customer information from the
+    SQL server. Then a scatter plot is made below, illustrating the existing customer profile and
+    guiding us to make tailored user marketing strategies.
+  </p>
+  <span class="code-label">SQL · Customer lifetime value</span>
+  <pre><code>SELECT
+    c.customer_key,
+    SUM(f.sales_amount) AS total_spending,
+    DATEDIFF(month, MIN(f.order_date), MAX(f.order_date)) + 1 AS lifespan
+FROM gold.fact_sales f
+LEFT JOIN gold.dim_customers c
+  ON f.customer_key = c.customer_key
+GROUP BY c.customer_key;</code></pre>
+
+  <span class="code-label">Python · Customer profile scatter</span>
+  <pre><code>import pandas as pd
+import matplotlib.pyplot as plt
+
+df = pd.read_csv('lifespan-spending.csv')
+df.columns = df.columns.str.strip()
+
+plt.figure(figsize=(10, 6))
+plt.scatter(df['lifespan'], df['total_spending'], alpha=0.3, s=10)
+plt.xlabel('Lifespan')
+plt.ylabel('Total Spending')
+plt.title('Total Spending vs Life Span')
+plt.show()</code></pre>
+
+  <h2>Visualization by Tableau Dashboard</h2>
+  <p>
+    The Sales Dashboard presents sales performance intuitively by providing data across two
+    dimensions: time and distribution. Key features of the dashboard include:
+  </p>
   <ul>
-    <li><!-- TODO: key finding 1 --></li>
-    <li><!-- TODO: key finding 2 --></li>
-    <li><!-- TODO: key finding 3 --></li>
+    <li>Charts in the dashboard vary according to the selected category, assisting the analyst to
+        focus on essentials, especially in this case where the company's bicycle sales account for
+        the lion's share.</li>
+    <li>Deviations from the mean are displayed as a line graph, showing the sales performance of a
+        particular product category by month.</li>
   </ul>
+
+  <div class="charts">
+  <div class="chart-card">
+    <h3>Tableau Dashboard — Sales by categories</h3>
+    <p class="cap">Original Tableau dashboard: dual-axis sales &amp; quantity trend, monthly sales vs. average comparison, category filter, and sales-share pie</p>
+    <img class="shot" src="../assets/tableau-dashboard.png" alt="Tableau Sales Dashboard by categories" />
+  </div>
+
+  <div class="chart-card">
+    <h3>Customer Profile — Total Spending vs Life Span</h3>
+    <p class="cap cap-lg">Scatter plot with my analysis annotations: low-value customer cluster (yellow ellipse), spending threshold line, and customer segments (parallelogram)</p>
+    <img class="shot" src="../assets/customer-scatter.png" alt="Customer profile scatter plot with analysis annotations" />
+  </div>
 </div>
+
+<h2>Highlights</h2>
+  <ul>
+    <li>End-to-end pipeline: SQL ingestion → transformation → Tableau dashboard → Python profiling.</li>
+    <li>Two clear business questions answered — <em>when</em> (seasonality) and <em>where</em> (category &amp; customer).</li>
+    <li>Customer-lifetime scatter plot identifies a low-value cluster to deprioritize under a tight budget.</li>
+  </ul>
+
+  <footer class="page-foot">
+    <p>The data shown is not actual internal company data, presented only for educational purposes.</p>
+    <p>Acknowledgments: @data with barra for his tutorial and datasets.</p>
+    <p>The source files can be obtained via email. Feel free to CONNECT: <a href="mailto:junyu_zhang_office@163.com">junyu_zhang_office@163.com</a></p>
+    <p class="cr">Copyright © 2026 ZHANG Junyu</p>
+  </footer>
+</div>
+
+
 </body>
 </html>
