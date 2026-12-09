@@ -81,33 +81,33 @@
      To remove: delete the block.
      title  : project name (top of card)
      tags   : skills / keywords shown under the name
-     image  : card background. Use a CSS gradient as a placeholder,
-              or a real photo via url("images/xxx.jpg")
+     image  : "url('images/xxx.jpg'), <gradient>" — put your image in
+              the images/ folder; until it exists, the gradient shows.
      href   : the project page (inside projects/) this card opens
      ============================================================ */
   const PROJECTS = [
     {
       title: "Multi-UAV Coordination",
       tags: ["ROS", "Python", "Path Planning", "Simulation"],
-      image: "linear-gradient(135deg,#101820 0%,#1d3557 55%,#2c5364 100%)",
+      image: "url('images/multi-uav.jpg'), linear-gradient(135deg,#101820 0%,#1d3557 55%,#2c5364 100%)",
       href: "projects/multi-uav.html"
     },
     {
       title: "Multi-Agent Negotiation of Joint Constraints",
       tags: ["LLM", "Python", "Multi-agent", "Constraint Solving"],
-      image: "linear-gradient(135deg,#1a1230 0%,#3b2d5c 60%,#5b3d8a 100%)",
+      image: "url('images/negotiation.jpg'), linear-gradient(135deg,#1a1230 0%,#3b2d5c 60%,#5b3d8a 100%)",
       href: "projects/negotiation.html"
     },
     {
       title: "Sales Performance Analysis - Outdoor Gear Co.",
       tags: ["SQL", "Tableau", "Data Analysis", "Visualization"],
-      image: "linear-gradient(135deg,#0f1f1a 0%,#1f4d38 60%,#2e7d5b 100%)",
+      image: "url('images/sales.jpg'), linear-gradient(135deg,#0f1f1a 0%,#1f4d38 60%,#2e7d5b 100%)",
       href: "projects/sales.html"
     },
     {
       title: "My Sailboat",
       tags: ["Personal Project"],
-      image: "linear-gradient(135deg,#0a1c2b 0%,#14435e 55%,#1f6f8b 100%)",
+      image: "url('images/sailboat.jpg'), linear-gradient(135deg,#0a1c2b 0%,#14435e 55%,#1f6f8b 100%)",
       href: "projects/sailboat.html"
     }
   ];
@@ -121,7 +121,7 @@
       const a = document.createElement("a");
       a.className = "card";
       a.href = p.href;
-      a.style.background = OVERLAY + ", " + p.image;
+      a.style.backgroundImage = OVERLAY + ", " + p.image;
       const tags = p.tags.map(function(t){ return '<span class="tag">' + t + '</span>'; }).join("");
       a.innerHTML = '<div class="card-body"><h2 class="card-title">' + p.title + '</h2><div class="tags">' + tags + '</div></div>';
       grid.appendChild(a);
