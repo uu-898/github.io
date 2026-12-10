@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Is It Economically Feasible? · Junyu ZHANG</title>
+<link rel="stylesheet" href="../assets/site.css" />
+<style>
+  .qa-page .back{margin-bottom:14px;}
+  .qa-header{margin-bottom:26px;}
+  .qa-header h1{margin-bottom:8px;}
+  .qa-subtitle{color:var(--muted);font-size:14px;margin:0;}
+  .qa-body h1{font-size:24px;}
+  .qa-body h2{font-size:20px;margin-top:36px;}
+  .qa-body h3{font-size:17px;margin-top:28px;}
+  .qa-body h4{font-size:15px;margin-top:24px;}
+  .qa-body table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px;}
+  .qa-body th,.qa-body td{border:1px solid var(--border);padding:8px 11px;text-align:left;vertical-align:top;}
+  .qa-body th{background:#f6f8fa;font-weight:600;}
+  .qa-body code{background:#eef2f6;padding:1px 6px;border-radius:5px;font-size:13px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;}
+  .qa-body blockquote{margin:16px 0;padding:10px 16px;border-left:3px solid var(--accent);background:#f6f8fa;color:#3a4353;font-size:14.5px;}
+  .qa-body blockquote p{margin:4px 0;}
+  .qa-body mark{background:#fff3c4;padding:0 2px;}
+  .qa-body hr{border:none;border-top:1px solid var(--border);margin:30px 0;}
+</style>
+</head>
+<body>
+<div class="page qa-page">
+  <a class="back" href="negotiation.html">← Back to project</a>
+  <div class="qa-header">
+    <h1>Is It Economically Feasible?</h1>
+    <p class="qa-subtitle">Common Questions · Economic feasibility</p>
+  </div>
+  <div class="qa-body">
+<h1>Is It Economically Feasible to Use Device-Level LLM Agents for High-Mix Low-Volume Machining?</h1>
+<h3>We analyze this question from the following two aspects</h3>
+<ol>
+<li>What is the cost of a device-level LLM agent?</li>
+</ol>
+<ol>
+<li>Under what circumstances is this method applicable, and can the added value it produces cover the incremental cost?</li>
+</ol>
+<h2>1. One agent at the <strong>semantic negotiation layer</strong> per device: the incremental cost is not high</h2>
+<ul>
+<li>Carried by a small edge model (1B–8B), <mark>PLC / motion control stays as it is</mark></li>
+<li>Hardware increment per device ¥1,500–10,000, <strong>less than 1% of the price of the equipment itself</strong></li>
+<li><strong>Running cost is close to zero</strong>: electricity; tokens</li>
+<li>Model weights are free, and the quantized size is &lt;2GB</li>
+</ul>
+<h3>1.1 Hardware increment per device</h3>
+<table>
+<thead><tr><th>Hardware</th><th>Parameters</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>RK3588 industrial edge box (8GB, 6 TOPS NPU)</td><td>open-source 3B (e.g. Qwen3-3B / Llama-3.2-3B), 3–5 token/s</td><td><strong>¥1,500–2,500</strong></td></tr>
+<tr><td>Jetson Orin Nano (16GB, 40 TOPS)</td><td>open-source 7–8B (e.g. Qwen3-8B), 10–30 token/s</td><td><strong>¥1,800–3,600</strong></td></tr>
+<tr><td>Jetson AGX Orin (64GB, 275 TOPS)</td><td>open-source 8–13B (e.g. Llama 3.2-11B)</td><td><strong>¥6,500–10,000</strong></td></tr>
+</tbody></table>
+<h3>1.2 Running cost</h3>
+<p><strong>Electricity</strong> (worst-case estimate at 7×24 full load; in practice the negotiation layer performs intermittent inference, far below this):</p>
+<ul>
+<li>3B tier, 10W → 10W×24h×365 ≈ 88 kWh/year ≈ <strong>¥62–88/year</strong> (industrial electricity price at ¥0.7–1.0/kWh)</li>
+<li>8B tier, 12W → ≈ 105 kWh/year ≈ <strong>¥74–105/year</strong></li>
+<li>11B tier, 30W → ≈ 263 kWh/year ≈ <strong>¥184–263/year</strong></li>
+</ul>
+<p><strong>Inference token cost</strong> (local on-device inference, close to zero):</p>
+<ul>
+<li>Industry-report basis: on-device inference is about USD 0.08 per million tokens (84% lower than in 2023).</li>
+<li>Conversion: 0.08×7.2 ≈ 0.58 CNY per million tokens ≈ <strong>0.00000058 CNY/token</strong>.</li>
+<li>Assuming 5,000 tokens per negotiation → ≈ <strong>0.003 CNY (less than one cent)</strong>. Negligible.</li>
+</ul>
+<h3>1.3 Other costs</h3>
+<table>
+<thead><tr><th>Category</th><th>Item</th><th>Nature</th></tr></thead>
+<tbody>
+<tr><td>CAPEX, one-off</td><td>Model weight quantization, domain fine-tuning</td><td>Amortized across the whole line</td></tr>
+<tr><td>CAPEX, one-off</td><td>System integration, safety verification, compliance</td><td>Amortized across the whole line</td></tr>
+<tr><td>OPEX, ongoing</td><td>Model updates, operation and maintenance</td><td>Per device per year</td></tr>
+</tbody></table>
+<h3>1.4 Seen as a proportion of the equipment itself</h3>
+<table>
+<thead><tr><th>Reference</th><th>Reference price</th><th>AI increment share</th></tr></thead>
+<tbody>
+<tr><td>Industrial robot arm</td><td>Tens of thousands to hundreds of thousands of CNY per unit</td><td>Tier A ¥2,000 ≈ <strong>on the order of 1% or even lower</strong></td></tr>
+<tr><td>CNC machine tool</td><td>Hundreds of thousands to millions of CNY per unit</td><td>Tier A/B ≈ <strong>&lt;1%</strong></td></tr>
+<tr><td>Five-axis machining center</td><td>Millions of CNY per unit</td><td>Tier C ≈ <strong>&lt;1%</strong></td></tr>
+</tbody></table>
+<h3><strong>Conclusion</strong>: for a piece of equipment costing hundreds of thousands to millions of CNY, an edge AI unit at ¥2,000–10,000 is an <strong>increment at the level of loose change</strong>.</h3>
+<p><br></p>
+<h2>2. Under what circumstances is this method applicable, and can the added value it produces cover the incremental cost?</h2>
+<p>It is worth noting that, beyond economic considerations, judging an application scenario also depends on whether it touches the three structural boundaries of LLMs</p>
+<ol>
+<li><strong>Determinism boundary</strong>: LLMs are probabilistic generators with endogenous hallucination, and cannot be used for hard real-time safety control.</li>
+<li><strong>Economic boundary</strong>: inference cost + one-off engineering (NRE) must be covered by profit.</li>
+<li><strong>Knowledge-base boundary</strong>: an LLM needs AAS / manuals / structured data for grounding (retrieval augmentation); otherwise retrieval fails and hallucination rises.</li>
+</ol>
+<h3>2.1 Application domains</h3>
+<table>
+<thead><tr><th>Domain</th><th>Scenario characteristics</th><th>Why it fits</th><th>Academic precedents</th></tr></thead>
+<tbody>
+<tr><td>High-mix low-volume discrete manufacturing</td><td>Large dedicated equipment, semiconductor packaging, multi-model automotive flexible lines, high-variety 3C</td><td>Frequent changeovers, high cost of line stoppage / reprogramming, large value of flexibility; the negotiation layer is not real-time</td><td>Lim 2026 (personalized → undefined requirements); Wong 2006 et al.</td></tr>
+<tr><td>Reconfigurable / modular production lines</td><td>Matrix production, modular workstations</td><td>Already has an AAS / digital-twin structured base, so the value of LLM orchestration is directly visible</td><td>Murdivien 2026; CRAFT-AI; arXiv 2304.14721</td></tr>
+<tr><td>Human–robot collaboration / embodied operation planning</td><td>Robot-arm task planning</td><td>Strong at semantic understanding, large tolerance for error</td><td>MHRC; CoMuRoS; RoCo</td></tr>
+</tbody></table>
+<h3>2.2 Unsuitable domains</h3>
+<ol>
+<li>Safety-critical, hard real-time control loops (chemical, nuclear power, functional-safety circuits)</li>
+</ol>
+<ul>
+<li>Basis: LLMs are probabilistic generators; they can produce syntactically valid output without understanding physical constraints such as &quot;a motor overload must be cut off within 50 ms&quot;. Fujian Provincial Department of Industry and Information Technology&#x27;s &quot;Industrial Agents&quot; directly points to &quot;the contradiction between probabilistic generation and deterministic control — a 0.1% control deviation in a chemical plant may lead to an explosion or losses in the millions&quot;. Functional-safety standards (IEC 61508 / 61131-3) do not prohibit AI assistance, but prohibit changes that cannot be verified.</li>
+</ul>
+<ol>
+<li>Manufacturing of heavily regulated products (medical devices, aviation airworthiness, pharmaceutical GMP)</li>
+</ol>
+<ul>
+<li>Basis: the FDA/FAA require AI in critical applications to be deterministic and verifiable, and &quot;usually right&quot; does not qualify; &quot;you cannot put &#x27;the model is very confident&#x27; into an FDA submission&quot;. Qualification/validation costs are extremely high.</li>
+</ul>
+<ol>
+<li>Low-margin high-volume standard products (bulk commodity parts, daily consumer goods, etc.)</li>
+</ol>
+<ul>
+<li>Basis: Fujian&#x27;s Department of Industry and Information Technology explicitly notes &quot;the conflict between high inference costs and thin industrial profits&quot;. High standardization → low value of flexibility → the incremental LLM benefit cannot cover NRE and inference cost; in such scenarios rules / exact algorithms are already cheap and efficient enough.</li>
+<li>Implication: without flexibility benefits there is no economic justification for an LLM.</li>
+</ul>
+<ol>
+<li>Workshop-style production with an extremely low degree of standardization and zero structured data</li>
+</ol>
+<ul>
+<li>Basis: an LLM cannot conjure a factory out of nothing; it must rely on AAS capability catalogs, equipment manuals and engineering knowledge bases for grounding. Without these bases, retrieval fails and hallucination rises (CRAFT-AI states explicitly &quot;An LLM cannot build a factory from scratch, it needs engineering knowledge&quot;; Murdivien 2026 relies on AAS standardized metadata + RAG).</li>
+<li>Implication: no standardized data base = no grounding = unreliable; structuring must come first before an LLM can even be discussed.</li>
+</ul>
+<h3><strong>Conclusion</strong>: it suits high-mix low-volume modular production with some tolerance for error; it does not suit high-end medical devices, standardized daily consumer goods, and similar cases.</h3>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How Do I Design the Baseline Experiments? · Junyu ZHANG</title>
+<link rel="stylesheet" href="../assets/site.css" />
+<style>
+  .qa-page .back{margin-bottom:14px;}
+  .qa-header{margin-bottom:26px;}
+  .qa-header h1{margin-bottom:8px;}
+  .qa-subtitle{color:var(--muted);font-size:14px;margin:0;}
+  .qa-body h1{font-size:24px;}
+  .qa-body h2{font-size:20px;margin-top:36px;}
+  .qa-body h3{font-size:17px;margin-top:28px;}
+  .qa-body h4{font-size:15px;margin-top:24px;}
+  .qa-body table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px;}
+  .qa-body th,.qa-body td{border:1px solid var(--border);padding:8px 11px;text-align:left;vertical-align:top;}
+  .qa-body th{background:#f6f8fa;font-weight:600;}
+  .qa-body code{background:#eef2f6;padding:1px 6px;border-radius:5px;font-size:13px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;}
+  .qa-body blockquote{margin:16px 0;padding:10px 16px;border-left:3px solid var(--accent);background:#f6f8fa;color:#3a4353;font-size:14.5px;}
+  .qa-body blockquote p{margin:4px 0;}
+  .qa-body mark{background:#fff3c4;padding:0 2px;}
+  .qa-body hr{border:none;border-top:1px solid var(--border);margin:30px 0;}
+</style>
+</head>
+<body>
+<div class="page qa-page">
+  <a class="back" href="negotiation.html">← Back to project</a>
+  <div class="qa-header">
+    <h1>How Do I Design the Baseline Experiments?</h1>
+    <p class="qa-subtitle">Common Questions · Baseline experiment design</p>
+  </div>
+  <div class="qa-body">
+<h1>Comparative Experiment Design: What My Baselines Are, and Why (2026-11-26)</h1>
+<blockquote>This document answers one central question: <strong>in my experiments, who do I compare against, and why I do not compare against the others.</strong> The argument is built by &quot;layer-by-layer elimination&quot;: first show that conventional solvers cannot solve my problem (no overlap) → then explain that the centralized route is a different road (no competition) → what remains is the genuinely like-for-like rival — <strong>another distributed LLM agent system</strong>. The baselines are finally locked to two: the LEA framework from Purdue University, and the naive scheme that merely &quot;writes the constraints into the prompt&quot;.</blockquote>
+<hr/>
+<h2>1. Why Conventional Solving Methods Are Not My Baseline</h2>
+<h3>1.1 An Example: Can a Machine Tool &quot;Tap an Internal Thread&quot;?</h3>
+<p>Consider a CNC machine tool; we need to decide whether it <strong>can machine an operation of &quot;tapping an M6 internal thread&quot;</strong>. This is a binary capability variable:</p>
+<blockquote>x_tap ∈ {0, 1}　(can this machine tool tap internal threads)</blockquote>
+<p>But the equipment manual <strong>never states the variable &quot;can tap internal threads&quot; directly</strong>. What the manual states are these <strong>indirect parameters</strong>:</p>
+<ul>
+<li>Spindle speed range (r/min)</li>
+<li>Spindle power and torque (kW / N·m)</li>
+<li>Feed rate range (mm/min)</li>
+<li>Machinable material hardness range (HRC)</li>
+<li>Whether the machine has a <strong>rigid tapping</strong> function</li>
+<li>Matching tool specifications (how much torque and what spindle speed an M6 tap requires)</li>
+</ul>
+<p>In other words, &quot;can tap internal threads&quot; is not a pre-registered field, but an <strong>implicit capability that has to be derived from a number of indirect parameters</strong>.</p>
+<h3>1.2 Conventional Methods Get Stuck at Exactly This Step</h3>
+<p>Conventional solving methods (MILP / CP / rule engines / ontology matching) all share one premise: <strong>decision variables and constraints must be written out explicitly at the modeling stage</strong>.</p>
+<ul>
+<li>To let CP/MILP solve the &quot;tap an internal thread&quot; operation, someone must <strong>first build x_tap explicitly</strong>, writing something like:</li>
+</ul>
+<blockquote>x_tap = 1 ⇔ (spindle torque ≥ τ_min) ∧ (has rigid tapping function) ∧ (hardness upper limit ≥ material hardness)</blockquote>
+<p>This process = <strong>read the manual → extract by hand → explicitly turn it into variables and constraints</strong>.</p>
+<ul>
+<li>The problem is: <strong>every time a new &quot;implicit capability&quot; appears, this whole job has to be redone.</strong> Today it is &quot;tapping an internal thread&quot;; tomorrow it may be &quot;can it machine titanium alloy&quot;, &quot;can it reach Ra 0.2 surface roughness&quot;, &quot;can it do deep-hole drilling&quot;. Every new capability requires:</li>
+</ul>
+<ol>
+<li>reading a new manual and understanding a new combination of indirect parameters;</li>
+<li>adding new decision variables and constraints to the model;</li>
+<li><strong>recomputing the state space and the whole solving process</strong> (the variable domains changed, the constraint set changed, the solver has to be re-run).</li>
+</ol>
+<ul>
+<li>More critically: if the semantics of this capability appear in a <strong>new order that could not have been anticipated at modeling time</strong>, conventional methods do not even get the chance to &quot;recompute&quot; — ontology matching simply returns &quot;no match / order rejected&quot;, and the rule engine raises an exception and escalates to a human. <strong>It is not &quot;slow&quot;; it &quot;cannot be modeled&quot;.</strong></li>
+</ul>
+<h3>1.3 Conclusion: We Do Not Overlap with Conventional Solvers</h3>
+<p>So what conventional solvers are good at is <strong>combinatorial optimization where &quot;constraints have already been written explicitly as variables at modeling time&quot;</strong>; what I study is the layer where <strong>&quot;constraint semantics must be derived at runtime from unstructured manuals, and must explicitly enter the negotiation between equipment&quot;</strong>.</p>
+<blockquote>In one sentence: <strong>they solve &quot;constraint combinations that are already modeled&quot;; I handle &quot;constraint semantics that are not modeled and must be derived at runtime&quot;.</strong> The two problem domains do not overlap, so conventional solvers cannot serve as my baseline — comparing against them either means &quot;it simply cannot solve it&quot; (winning unfairly) or &quot;it has already finished modeling&quot; (losing unfairly).</blockquote>
+<hr/>
+<h2>2. Why the Centralized Route Is Not My Baseline Either (Briefly)</h2>
+<p>Centralized and distributed approaches <strong>each have their strengths</strong>; they are two different roads, not competitors:</p>
+<table>
+<thead><tr><th>Dimension</th><th>Centralized (central coordinator)</th><th>Distributed (device-level autonomy)</th></tr></thead>
+<tbody>
+<tr><td>Good at</td><td>Global optimality, strong consistency, verifiability</td><td>Robustness under dynamic disturbance, fast local response</td></tr>
+<tr><td>Suitable for</td><td>Small scale, clear structure, stable environment</td><td>Large scale, frequent disturbances, dispersed information, equipment needing autonomy</td></tr>
+<tr><td>Cost</td><td>Single point of failure, poor scalability, sensitive to disturbance</td><td>High communication overhead, weak global optimization</td></tr>
+<tr><td>Representative</td><td>CP/MILP global solvers, Coordinator-type LLM</td><td>Device-level LLM negotiation (this work, LEA)</td></tr>
+</tbody></table>
+<p>The essence of my research question is &quot;<strong>each device negotiates autonomously</strong>&quot; — architecturally this lands on the distributed side. The centralized route is not the question I set out to answer; treating it as a baseline would be comparing apples to oranges, and it would not tell us &quot;how well distributed negotiation performs&quot;.</p>
+<p><strong>Conclusion: the centralized route is &quot;another road&quot;, not &quot;a weaker player on the same road&quot;, so it is not included in the baselines.</strong> (This is also the same position as the Purdue LEA paper, whose introduction explicitly criticizes the centralized approach for &quot;weakening local autonomy and responding slowly to local emergencies&quot;.)</p>
+<hr/>
+<h2>3. My Baselines: Also Distributed LLM Agents</h2>
+<p>After layer-by-layer elimination, what remains is the genuinely like-for-like rival — <strong>distributed LLM agents</strong>. At this point the proposition I need to prove converges to a single sentence:</p>
+<blockquote><strong>In distributed LLM agent negotiation, &quot;structured constraints&quot; are better than &quot;writing constraints into the prompt&quot;.</strong></blockquote>
+<p>So the baselines are locked to two, and their <strong>only core difference</strong> from my method is <strong>&quot;how constraints enter the negotiation&quot;</strong>.</p>
+<h3>3.1 Three Schemes in the Same Coordinate System</h3>
+<table>
+<thead><tr><th></th><th><strong>My method</strong></th><th><strong>Baseline 1: Purdue LEA</strong></th><th><strong>Baseline 2: prompt-only</strong></th></tr></thead>
+<tbody>
+<tr><td>Architecture</td><td>Distributed LLM device agents</td><td>Distributed LLM embodied agents (RLEA/VLEA)</td><td>Distributed LLM agents</td></tr>
+<tr><td>Constraint injection</td><td><strong>Structured</strong> (protocol configuration object + runtime enforcement + verification gate)</td><td><strong>Written into the prompt</strong>, inferred by the LLM</td><td><strong>Written into the prompt</strong>, pure exhortation</td></tr>
+<tr><td>When combined-constraint conflicts are detected</td><td><strong>Negotiation stage</strong> (structured verifier, before execution)</td><td>Execution stage (relies on failure memory as a backstop)</td><td>None (relies on the LLM &quot;figuring it out&quot;)</td></tr>
+<tr><td>Whether the negotiation process can be constrained</td><td>Controllable (agenda / turn-taking / challenge / chairing / recap / round limit)</td><td>Partially controllable (persuader/follower protocol, still prompt-driven)</td><td>Not controllable (free conversation)</td></tr>
+<tr><td>Verifier independent of the LLM</td><td>Yes (rule / CP feasibility check)</td><td>No</td><td>No</td></tr>
+</tbody></table>
+<h3>3.2 Precise Definitions of the Three Schemes</h3>
+<p><strong>My method P</strong>: device-level LLM agents + <strong>structured constraints</strong>. Constraints are made into a <code>NegotiationProtocol</code> configuration object (agenda / speech_acts / turn_rule / challenge_policy / summarizer / message_schema / max_rounds); the protocol description goes into the prompt (soft constraint) + the Controller enforces it at runtime (hard constraint); the candidate plans produced by negotiation must pass a <strong>structured verification gate</strong> (rule checks on skills, remaining capacity, equipment failure, and step hand-over), and only then enter production execution.</p>
+<p><strong>Baseline 1 (Purdue LEA)</strong>: Ye &amp; Li (2026, J. Manuf. Syst. 87). Also distributed LLM embodied agents, but the constraints (capability / precedence / space) are <strong>inferred by the LLM from the prompt</strong>; conflict detection <strong>only checks &quot;whether multiple agents selected the same resource&quot;</strong> (p_a ∩ p_a&#x27; ≠ ∅ in Eq. 9) and <strong>does not check combined-constraint conflicts</strong>; combined conflicts (for example stacked workpieces that are &quot;out of reach&quot;) are <strong>covered by execution failure + failure memory via in-context learning</strong>. It also has a prompt-driven persuader/follower negotiation protocol.</p>
+<p><strong>Baseline 2 (prompt-only)</strong>: the most naive group — capability, ordering and other constraints are <strong>written directly into each agent&#x27;s system prompt</strong>, and the agents then converse and negotiate freely, <strong>with no structured protocol, no failure memory and no verification gate</strong>. (This corresponds to the ineffective control group in the hidden-profile literature that &quot;only reminds the agents in the prompt to communicate fully&quot;.)</p>
+<h3>3.3 Why This Comparison Is Both Fair and Strong</h3>
+<ol>
+<li><strong>Clean variable control</strong>: all three are &quot;distributed LLM agents&quot;; the LLM backbone, scenario, tasks and metrics are identical, and <strong>the only thing that varies is &quot;how constraints enter the negotiation&quot;</strong>. The differences in results can therefore be attributed to this single axis, rather than to &quot;you used an LLM and they did not&quot;.</li>
+<li><strong>It hits your contribution directly</strong>: your core claim is that &quot;<strong>structured constraints + verification gate</strong> beat &#x27;writing into the prompt&#x27;&quot;. Baseline 1 (Purdue) represents the stronger variant of &quot;written into the prompt + has a protocol + failure memory&quot;, and Baseline 2 represents the weakest variant of &quot;pure prompt writing&quot; — <strong>as long as you beat both on the key metrics, you simultaneously demonstrate the full gradient of &quot;structure &gt; protocol &gt; pure prompt&quot;</strong>.</li>
+<li><strong>Reproducible</strong>: Purdue LEA has a public evaluation protocol (success rate SR, completion rounds CR, utilization UR, API calls, token consumption, 40 runs ± confidence interval); I use <strong>the same set of metrics</strong> for the comparison, so a reviewer can align them at a glance.</li>
+</ol>
+<h3>3.4 The Key Difference I Expect to Demonstrate (One-Sentence Version)</h3>
+<p>The fatal soft spot of Purdue LEA is that <strong>combined-constraint conflicts (capability is sufficient, the order is also correct, but together they conflict) can only be covered by memory after execution fails</strong> — this is exactly why its RLC achieves only a 63% success rate in the disassembly scenario. My method moves the checking of combined constraints <strong>forward into the negotiation stage</strong> (structured verification gate); in the same scenario it is expected to significantly raise the proportion of conflicts &quot;detected before execution&quot;, thereby gaining an all-round advantage in <strong>success rate, completion rounds and token consumption</strong>.</p>
+<hr/>
+<h2>Appendix: How This Design Maps to the Thesis Chapters</h2>
+<ul>
+<li>Chapter 1: conventional solvers do not overlap (the internal-thread-tapping example) → explains &quot;my problem domain is not combinatorial optimization&quot;.</li>
+<li>Chapter 2: centralized vs. distributed → explains &quot;I choose the distributed route, and do not compare against the centralized one&quot;.</li>
+<li>Chapter 3: the real comparison — three distributed LLM schemes along the single axis of &quot;constraint injection method&quot;, forming a gradient comparison.</li>
+</ul>
+  </div>
+</div>
+</body>
+</html>
