@@ -17,33 +17,42 @@
     <span class="tag">Path Planning</span><span class="tag">Simulation</span>
   </div>
 
-  <p>
-    A multi-UAV coordination system for planning and executing cooperative missions,
-    with focus on collision-free path planning and task allocation among a fleet of drones.
-  </p>
-
-  <h2>Overview</h2>
-  <p>
-    <!-- TODO: describe what the system does, the problem it solves, and your role. -->
-    Describe the goal, the number of UAVs, and the scenario here.
-  </p>
-
-  <h2>Key features</h2>
+  <p>This project series studies reconnaissance &amp; transportation by multiple UAVs in a mountain-watershed environment, where a fleet of heterogeneous aerial vehicles must visit a set of pickup points, collect quota-constrained payloads, and return to a base under tight time, energy, payload, and resource-occupancy constraints.</p>
+  <p>The goal is to determine how to schedule, route, and coordinate the UAVs given the time limit (or shortest time) — and, in later versions, multiple distributed agents can negotiate and cooperate effectively under realistic communication limits.</p>
+  <p>The first part of our project is to compute the current best achievable optimum, and we've already gone through three versions:</p>
   <ul>
-    <li>Collision-free path planning for multiple UAVs</li>
-    <li>Cooperative task allocation</li>
-    <li>Simulation and visualization</li>
+    <li><strong>V1:</strong> Simple scenario; Collection priority has been set; Drones are unlimited. We used Markov Game model to solve it (Not shown below).</li>
+    <li><strong>V2:</strong> Simple scenario; Determine the order based on time margin; Drones have restrictions. We used Markov Decision Process + Self designed solver model to tackle it (Markov Game proved ineffective).</li>
+    <li><strong>V3:</strong> Difficult 3D scenario; Determine the order based on CP-SAT improved by us; Drones have restrictions. We used improved CP-SAT to find and prove a global optimal solution.</li>
   </ul>
+  <p>For more information and interactive pages, please click below.</p>
 
-  <h2>Results / Demo</h2>
-  <p>
-    <!-- TODO: add screenshots, a video, or a link to a live simulation here. -->
-    Add a screenshot or a demo video here.
-  </p>
+  <section class="uav-versions" aria-label="Project versions">
+    <a class="uav-version" href="multi-uav-v2.html">
+      <img class="uav-map" src="../images/multi-uav-v1.png" alt="V2 map with three nodes and a central base" width="800" height="700" />
+      <div class="uav-version-copy">
+        <h2>V2: Simple Map</h2>
+        <div class="tags" aria-label="Skills">
+          <span class="tag">MDP</span><span class="tag">Q-learning</span><span class="tag">self-built solver</span>
+        </div>
+        <p>Number of Constraints : <strong>5</strong></p>
+      </div>
+    </a>
+    <a class="uav-version" href="multi-uav-v3.html">
+      <img class="uav-map" src="../images/multi-uav-v2.png" alt="V3 map showing a route network across 3D terrain" width="800" height="700" />
+      <div class="uav-version-copy">
+        <h2>V3: Difficult Map</h2>
+        <div class="tags" aria-label="Skills">
+          <span class="tag">CP-SAT</span><span class="tag">Floyd–Warshall</span>
+        </div>
+        <p>Number of Constraints : <strong>21</strong></p>
+      </div>
+    </a>
+  </section>
 
-  <p>
-    <!-- TODO: link to the code repository when ready -->
-  </p>
+  <h2>Current status</h2>
+  <p>The multi-agent negotiation strategy is still being optimized.</p>
+  <p>The centralized optimum from the 3.0 version provides the reference upper bound. My team is discussing to establish a communication protocol for agents.</p>
 </div>
 </body>
 </html>

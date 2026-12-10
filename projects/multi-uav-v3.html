@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>V3: Difficult Map · Multi-UAV Coordination</title>
+<link rel="stylesheet" href="../assets/site.css" />
+<style>
+
+#p3 .wrap{display:grid;grid-template-columns:1.12fr 1fr;gap:24px;margin:22px 0 16px;align-items:start}
+#p3 pre{font-size:12.5px;line-height:1.75;padding:16px 18px;margin:0}
+#p3 .steps{padding-top:2px}
+#p3 .step{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+#p3 .step:last-child{border-bottom:0}
+#p3 .step .i{font-size:12px;color:#9aa0a6;padding-top:2px}
+#p3 .step b{font-size:14px;font-weight:600;display:block}
+#p3 .step .fn{font-size:12px;color:var(--blue);font-family:Consolas,monospace}
+#p3 .step p{font-size:12px;color:var(--muted);line-height:1.5;margin:3px 0 0}
+@media(max-width:720px){#p3 .wrap{grid-template-columns:1fr}}
+
+
+
+#route3d{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;margin:20px 0 8px;color:#15312d;font:14px/1.6 system-ui,sans-serif}
+#route3d *{box-sizing:border-box}
+#route3d .r3-card{background:#fff;border:1px solid #d9e3df;border-radius:12px;overflow:hidden}
+#route3d .r3-toolbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 12px;border-bottom:1px solid #e1ebe7}
+#route3d .r3-toolbar>button,#route3d .r3-toolbar>label{flex:0 0 auto;max-width:100%}
+#route3d .r3-toolbar label{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+#route3d .r3-toolbar input{flex:none;margin:0;accent-color:#087b72}
+#route3d .r3-toolbar select{width:auto;flex:none}
+#route3d button,#route3d select{font:inherit;color:#15312d;border:1px solid #c9d9d3;background:#fff;border-radius:8px;padding:6px 10px}
+#route3d button{cursor:pointer}
+#route3d button:hover{background:#eef5f1}
+#route3d button:focus-visible,#route3d select:focus-visible{outline:2px solid #087b72}
+#route3d .r3-map{position:relative;background:#eaf3f0}
+#route3d canvas{display:block;width:100%;height:clamp(320px,42vh,460px);touch-action:none;cursor:grab}
+#route3d canvas:active{cursor:grabbing}
+#route3d .r3-legend{display:flex;flex-wrap:wrap;gap:14px;padding:9px 12px;font-size:12px;color:#4a5f59}
+#route3d .r3-key{display:inline-block;width:16px;border-bottom:2px solid;margin-right:6px;vertical-align:middle}
+#route3d #i9f7i{border-color:#1869ac}
+#route3d #iglyv{border-color:#087765}
+#route3d #ib0qe{border-color:#7739ad}
+#route3d #ihphvq{border-color:#5b6b66;border-bottom-style:dashed}
+#route3d .r3-map[data-error]::after{content:attr(data-error);position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;pointer-events:none}
+#route3d aside{padding:14px 16px;align-self:start}
+#route3d h2{font-size:15px;font-weight:600;margin:2px 0 10px;color:#15312d}
+#route3d h3{font-size:13px;font-weight:600;margin:16px 0 6px;color:#15312d}
+#route3d p{font-size:12px;margin:6px 0;color:#5b6b66}
+#route3d select{width:100%;padding:7px 9px}
+#route3d .r3-reading{background:#eef5f1;border-radius:8px;padding:10px 12px;margin:10px 0 16px;min-height:96px;font-size:12px}
+#route3d .r3-reading div{display:flex;justify-content:space-between;gap:8px;margin:3px 0}
+#route3d .r3-reading strong{font-variant-numeric:tabular-nums;color:#0c4e47}
+#route3d .r3-divider{height:1px;background:#e1ebe5;margin:14px 0}
+#route3d .r3-note{color:#59716a;font-size:12px}
+@media(max-width:850px){#route3d{grid-template-columns:1fr}#route3d aside{padding:14px}}
+@media print{#route3d canvas{height:340px}}
+
+
+.gantt-root{font:14px/1.6 system-ui,sans-serif;color:#1f2328;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.gantt-root *{box-sizing:border-box}
+.gantt-root .page{max-width:1080px;margin:0 auto;padding:32px 28px 40px}
+.gantt-root h1{font-size:22px;font-weight:600;margin:0 0 4px}
+.gantt-root .sub{font-size:13px;color:#5f6368;margin:0 0 18px}
+.gantt-root .kpis{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}
+.gantt-root .kpi{background:#f7f8f9;border-radius:8px;padding:10px 14px;font-size:12px;color:#5f6368}
+.gantt-root .kpi b{display:block;font-size:17px;font-weight:600;color:#185fa5;font-variant-numeric:tabular-nums}
+.gantt-root .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#5f6368;margin:14px 0 12px}
+.gantt-root .lg{display:flex;align-items:center;gap:6px}
+.gantt-root .sw{display:inline-block;width:14px;height:10px;border-radius:2px}
+.gantt-root .sw.line{width:0;height:12px;border-left:2px dashed #A32D2D;border-radius:0;margin:0 6px}
+.gantt-root .chart{border:1px solid #e3e5e8;border-radius:10px;padding:12px 16px 16px}
+.gantt-root .axis{position:relative;height:20px;margin:0 76px 4px 200px;font-size:11px;color:#9aa0a6}
+.gantt-root .axis>span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.gantt-root .row{display:grid;grid-template-columns:200px minmax(0,1fr) 76px;align-items:center;height:34px}
+.gantt-root .label{padding-right:12px;overflow:hidden}
+.gantt-root .label b{font-size:13px;font-weight:600}
+.gantt-root .label>span{display:block;font-size:11px;color:#5f6368;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gantt-root .track{position:relative;height:20px;background:#f7f8f9;border-radius:4px;overflow:hidden}
+.gantt-root .grid{position:absolute;top:0;bottom:0;width:1px;background:#ebedf0}
+.gantt-root .seg{position:absolute;top:3px;height:14px;border-radius:2px;display:block}
+.gantt-root .seg.fly{background:#B5D4F4}
+.gantt-root .seg.load{background:#9FE1CB}
+.gantt-root .seg.base{background:#185FA5}
+.gantt-root .seg.acc{background:#FAC775}
+.gantt-root .seg.wait{background:#E24B4A;min-width:3px;z-index:3}
+.gantt-root .finish{position:absolute;top:0;bottom:0;border-left:1px dashed #A32D2D;z-index:4}
+.gantt-root .end{text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:#5f6368;padding-left:8px}
+.gantt-root .end.hi{color:#185fa5;font-weight:600}
+.gantt-root .foot,.gantt-root .note{font-size:12px;color:#5f6368;line-height:1.9;margin-top:14px}
+.gantt-root code{font:12px Consolas,monospace;background:#f7f8f9;padding:1px 5px;border-radius:4px}
+@media(max-width:760px){.gantt-root .row{grid-template-columns:140px minmax(0,1fr) 66px}.gantt-root .axis{margin-left:140px;margin-right:66px}.gantt-root .label b{font-size:12px}}
+@media print{.gantt-root .page{padding:10px}.gantt-root .chart{break-inside:avoid}.gantt-root h1{font-size:19px}}
+.gantt-root .sw-1{background:#B5D4F4}
+.gantt-root .sw-2{background:#9FE1CB}
+.gantt-root .sw-3{background:#185FA5}
+.gantt-root .sw-4{background:#FAC775}
+.gantt-root .sw-5{background:#E24B4A}
+
+
+.gantt-root .axis>span:nth-child(1){left:0.0000%}
+.gantt-root .axis>span:nth-child(2){left:23.8095%}
+.gantt-root .axis>span:nth-child(3){left:47.6190%}
+.gantt-root .axis>span:nth-child(4){left:71.4286%}
+.gantt-root .axis>span:nth-child(5){left:95.2381%}
+.gantt-root .track>i.grid:nth-child(1){left:23.8095%}
+.gantt-root .track>i.grid:nth-child(2){left:47.6190%}
+.gantt-root .track>i.grid:nth-child(3){left:71.4286%}
+.gantt-root .track>i.grid:nth-child(4){left:95.2381%}
+.gantt-root .track>i.finish{left:95.2812%}
+.gantt-root .chart>div:nth-child(2) .track>i.seg:nth-child(5){left:0.0000%;width:0.7143%}
+.gantt-root .chart>div:nth-child(2) .track>i.seg:nth-child(6){left:0.7143%;width:8.2575%}
+.gantt-root .chart>div:nth-child(2) .track>i.seg:nth-child(7){left:8.9718%;width:3.5714%}
+.gantt-root .chart>div:nth-child(2) .track>i.seg:nth-child(8){left:12.5432%;width:8.2575%}
+.gantt-root .chart>div:nth-child(2) .track>i.seg:nth-child(9){left:20.8007%;width:0.7143%}
+.gantt-root .chart>div:nth-child(2) .track>i.seg:nth-child(10){left:21.5149%;width:1.1905%}
+.gantt-root .chart>div:nth-child(3) .track>i.seg:nth-child(5){left:0.7143%;width:0.7143%}
+.gantt-root .chart>div:nth-child(3) .track>i.seg:nth-child(6){left:1.4286%;width:7.0495%}
+.gantt-root .chart>div:nth-child(3) .track>i.seg:nth-child(7){left:8.4781%;width:2.6190%}
+.gantt-root .chart>div:nth-child(3) .track>i.seg:nth-child(8){left:11.0971%;width:7.0495%}
+.gantt-root .chart>div:nth-child(3) .track>i.seg:nth-child(9){left:18.1466%;width:0.7143%}
+.gantt-root .chart>div:nth-child(3) .track>i.seg:nth-child(10){left:18.8609%;width:0.7143%}
+.gantt-root .chart>div:nth-child(4) .track>i.seg:nth-child(5){left:1.4286%;width:0.7143%}
+.gantt-root .chart>div:nth-child(4) .track>i.seg:nth-child(6){left:2.1429%;width:5.9078%}
+.gantt-root .chart>div:nth-child(4) .track>i.seg:nth-child(7){left:8.0507%;width:2.6190%}
+.gantt-root .chart>div:nth-child(4) .track>i.seg:nth-child(8){left:10.6697%;width:5.9078%}
+.gantt-root .chart>div:nth-child(4) .track>i.seg:nth-child(9){left:16.5775%;width:0.7143%}
+.gantt-root .chart>div:nth-child(4) .track>i.seg:nth-child(10){left:17.2918%;width:0.7143%}
+.gantt-root .chart>div:nth-child(5) .track>i.seg:nth-child(5){left:22.4323%;width:0.7143%}
+.gantt-root .chart>div:nth-child(5) .track>i.seg:nth-child(6){left:23.1466%;width:6.8812%}
+.gantt-root .chart>div:nth-child(5) .track>i.seg:nth-child(7){left:30.0278%;width:2.3810%}
+.gantt-root .chart>div:nth-child(5) .track>i.seg:nth-child(8){left:32.4088%;width:6.8812%}
+.gantt-root .chart>div:nth-child(5) .track>i.seg:nth-child(9){left:39.2900%;width:0.7143%}
+.gantt-root .chart>div:nth-child(5) .track>i.seg:nth-child(10){left:40.0043%;width:0.5952%}
+.gantt-root .chart>div:nth-child(6) .track>i.seg:nth-child(5){left:25.5626%;width:0.7143%}
+.gantt-root .chart>div:nth-child(6) .track>i.seg:nth-child(6){left:26.2769%;width:13.3484%}
+.gantt-root .chart>div:nth-child(6) .track>i.seg:nth-child(7){left:39.6253%;width:3.5714%}
+.gantt-root .chart>div:nth-child(6) .track>i.seg:nth-child(8){left:43.1967%;width:13.3484%}
+.gantt-root .chart>div:nth-child(6) .track>i.seg:nth-child(9){left:56.5452%;width:0.7143%}
+.gantt-root .chart>div:nth-child(6) .track>i.seg:nth-child(10){left:57.2595%;width:1.1905%}
+.gantt-root .chart>div:nth-child(7) .track>i.seg:nth-child(5){left:28.4197%;width:0.7143%}
+.gantt-root .chart>div:nth-child(7) .track>i.seg:nth-child(6){left:29.1340%;width:5.9078%}
+.gantt-root .chart>div:nth-child(7) .track>i.seg:nth-child(7){left:35.0418%;width:3.0952%}
+.gantt-root .chart>div:nth-child(7) .track>i.seg:nth-child(8){left:38.1370%;width:6.0339%}
+.gantt-root .chart>div:nth-child(7) .track>i.seg:nth-child(9){left:44.1709%;width:0.7143%}
+.gantt-root .chart>div:nth-child(7) .track>i.seg:nth-child(10){left:44.8852%;width:0.9524%}
+.gantt-root .chart>div:nth-child(7) .track>i.seg:nth-child(11){left:44.0448%;width:0.1261%}
+.gantt-root .chart>div:nth-child(8) .track>i.seg:nth-child(5){left:43.4567%;width:0.7143%}
+.gantt-root .chart>div:nth-child(8) .track>i.seg:nth-child(6){left:44.1709%;width:11.1237%}
+.gantt-root .chart>div:nth-child(8) .track>i.seg:nth-child(7){left:55.2946%;width:2.3810%}
+.gantt-root .chart>div:nth-child(8) .track>i.seg:nth-child(8){left:57.6756%;width:4.1417%}
+.gantt-root .chart>div:nth-child(8) .track>i.seg:nth-child(9){left:61.8173%;width:2.3810%}
+.gantt-root .chart>div:nth-child(8) .track>i.seg:nth-child(10){left:64.1983%;width:7.0495%}
+.gantt-root .chart>div:nth-child(8) .track>i.seg:nth-child(11){left:71.2478%;width:0.7143%}
+.gantt-root .chart>div:nth-child(8) .track>i.seg:nth-child(12){left:71.9621%;width:0.7143%}
+.gantt-root .chart>div:nth-child(9) .track>i.seg:nth-child(5){left:48.6948%;width:0.7143%}
+.gantt-root .chart>div:nth-child(9) .track>i.seg:nth-child(6){left:49.4090%;width:5.7183%}
+.gantt-root .chart>div:nth-child(9) .track>i.seg:nth-child(7){left:55.1273%;width:5.0000%}
+.gantt-root .chart>div:nth-child(9) .track>i.seg:nth-child(8){left:60.1273%;width:5.7183%}
+.gantt-root .chart>div:nth-child(9) .track>i.seg:nth-child(9){left:65.8456%;width:0.7143%}
+.gantt-root .chart>div:nth-child(9) .track>i.seg:nth-child(10){left:66.5599%;width:1.9048%}
+.gantt-root .chart>div:nth-child(10) .track>i.seg:nth-child(5){left:61.3071%;width:0.7143%}
+.gantt-root .chart>div:nth-child(10) .track>i.seg:nth-child(6){left:62.0214%;width:8.2575%}
+.gantt-root .chart>div:nth-child(10) .track>i.seg:nth-child(7){left:70.2788%;width:2.8571%}
+.gantt-root .chart>div:nth-child(10) .track>i.seg:nth-child(8){left:73.1360%;width:4.5629%}
+.gantt-root .chart>div:nth-child(10) .track>i.seg:nth-child(9){left:77.6989%;width:2.8571%}
+.gantt-root .chart>div:nth-child(10) .track>i.seg:nth-child(10){left:80.5561%;width:12.8204%}
+.gantt-root .chart>div:nth-child(10) .track>i.seg:nth-child(11){left:93.3765%;width:0.7143%}
+.gantt-root .chart>div:nth-child(10) .track>i.seg:nth-child(12){left:94.0908%;width:1.1905%}
+.gantt-root .chart>div:nth-child(11) .track>i.seg:nth-child(5){left:75.5335%;width:0.7143%}
+.gantt-root .chart>div:nth-child(11) .track>i.seg:nth-child(6){left:76.2478%;width:6.8812%}
+.gantt-root .chart>div:nth-child(11) .track>i.seg:nth-child(7){left:83.1290%;width:2.6190%}
+.gantt-root .chart>div:nth-child(11) .track>i.seg:nth-child(8){left:85.7481%;width:6.8812%}
+.gantt-root .chart>div:nth-child(11) .track>i.seg:nth-child(9){left:92.6293%;width:0.7143%}
+.gantt-root .chart>div:nth-child(11) .track>i.seg:nth-child(10){left:93.3436%;width:0.7143%}
+
+
+
+#append-dataset{
+  --ink:#1f2328;--muted:#5f6368;--line:#e3e5e8;
+  --blue:#185fa5;--blue-bg:#eef5fc;--teal:#0f6e56;--teal-bg:#e1f5ee;--red:#e24b4a;
+  --card:#ffffff;--bg:#ffffff;--soft:#f7f8f9;
+  background:#fff;color:var(--ink);font:16px/1.7 system-ui,sans-serif;
+}
+#append-dataset *{box-sizing:border-box}
+#append-dataset .wrap{max-width:100%;margin:0}
+#append-dataset header{margin-bottom:20px}
+#append-dataset header h2{font-size:29px;line-height:1.35;margin:8px 0 18px;font-weight:650}
+#append-dataset header p{font-size:14px;color:var(--muted);margin:0}
+#append-dataset img{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line);margin:0 0 22px}
+#append-dataset .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#append-dataset .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px;margin:0}
+#append-dataset .card.blue{border-top:4px solid var(--blue)}
+#append-dataset .card.teal{border-top:4px solid var(--teal)}
+#append-dataset .card .head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#append-dataset .card h2{font-size:18px;font-weight:600;margin:0}
+#append-dataset .tag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
+#append-dataset .tag.blue{background:var(--blue-bg);color:var(--blue)}
+#append-dataset .tag.teal{background:var(--teal-bg);color:var(--teal)}
+#append-dataset .fig{border:1px solid var(--line);border-radius:10px;background:var(--soft);overflow:hidden}
+#append-dataset .fig svg{display:block;width:100%;height:auto}
+#append-dataset .card ul{margin:0;padding-left:20px}
+#append-dataset .card li{font-size:14px;margin:6px 0}
+#append-dataset .card.blue li::marker{color:var(--blue)}
+#append-dataset .card.teal li::marker{color:var(--teal)}
+#append-dataset .append-sec{margin-top:28px;padding:0;border:0}
+#append-dataset h3.sec{font-size:19px;font-weight:600;margin:0 0 14px}
+#append-dataset table{width:100%;border-collapse:collapse;background:#fff;font-size:14px;margin:12px 0}
+#append-dataset th,#append-dataset td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+#append-dataset thead th{background:var(--soft);font-weight:600}
+#append-dataset tbody tr{border-top:1px solid var(--line)}
+#append-dataset td.dim{font-weight:600;white-space:nowrap;color:#374151;background:var(--soft);width:130px}
+#append-dataset .callout{background:var(--blue-bg);border:1px solid #cfe2f5;border-left:4px solid var(--blue);border-radius:10px;padding:16px 20px;margin-top:22px}
+#append-dataset .callout h3{font-size:16px;margin:0 0 8px}
+#append-dataset .callout p{margin:0;font-size:15px}
+#append-dataset .callout code{background:#fff;padding:1px 6px;border-radius:4px;font-size:13px}
+#append-dataset .lead{font-size:14px;color:var(--muted);margin:0 0 16px}
+#append-dataset .fitgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#append-dataset .fit{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+#append-dataset .fit.good{border-top:4px solid var(--teal)}
+#append-dataset .fit.bad{border-top:4px solid var(--red)}
+#append-dataset .fit h4{font-size:15px;font-weight:600;margin:0 0 8px}
+#append-dataset .fit ul{margin:0;padding-left:20px}
+#append-dataset .fit li{font-size:14px;margin:6px 0}
+#append-dataset .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#append-dataset .chip{font-size:13px;padding:5px 12px;border-radius:999px;background:var(--blue-bg);color:var(--blue);font-weight:500}
+#append-dataset p{margin:9px 0}
+#append-dataset section{padding:0;border:0;page-break-after:auto}
+@media(max-width:760px){#append-dataset .cards,#append-dataset .fitgrid{grid-template-columns:1fr}}
+@media print{#append-dataset .card,#append-dataset .fig{break-inside:avoid}}
+
+.v3-page{max-width:1140px;}
+.v3-report{--ink:var(--text);--line:var(--border);--blue:var(--accent);--soft:#f6f8fa;--blue-bg:#eef5f9;margin-top:24px;}
+.v3-report>section{padding:28px 0 34px;border-bottom:1px solid var(--border);scroll-margin-top:64px;}
+.v3-report .report-nav{position:sticky;top:0;z-index:3;display:flex;align-items:center;flex-wrap:wrap;gap:4px;background:#fff;padding:8px 0;border-block:1px solid var(--border);}
+.v3-report .report-nav strong{margin-right:12px;}.v3-report a{color:var(--accent);}.v3-report .report-nav a{min-width:28px;text-align:center;padding:3px 5px;text-decoration:none;}.v3-report .report-nav a:hover{background:var(--soft);}
+.v3-report .num,.v3-report .small{color:var(--muted);font-size:13px;}.v3-report>section>h2{margin:6px 0 12px;font-size:clamp(23px,3vw,28px);}.v3-report .big{font-size:clamp(32px,6vw,50px);font-weight:650;color:var(--accent);}
+.v3-report .kpis,.v3-report .two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0;}.v3-report .two{grid-template-columns:repeat(2,minmax(0,1fr));}.v3-report .kpi,.v3-report .card{background:var(--soft);padding:14px 16px;border:1px solid var(--border);border-radius:10px;}.v3-report .kpi b,.v3-report .kpi span{display:block;}.v3-report .kpi span{color:var(--muted);font-size:13px;}
+.v3-report table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}.v3-report th,.v3-report td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;}.v3-report th{background:var(--soft);}.v3-report caption{text-align:left;font-weight:600;padding-bottom:8px;}.v3-report .table-scroll,.gantt-scroll{overflow-x:auto;}.v3-report .distance{font-variant-numeric:tabular-nums;}.v3-report .distance td{background:rgb(31 111 139 / calc(.04 + .28 * var(--distance)));}.gantt-scroll .chart{min-width:700px;}
+.v3-report pre{max-width:100%;min-width:0;overflow:auto;background:var(--soft);border:1px solid var(--border);border-radius:8px;padding:13px 16px;}.v3-report .fig svg{display:block;width:100%;height:auto;}.v3-report #p3 .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+@media(max-width:720px){.v3-report .kpis,.v3-report .two,.v3-report #p3 .wrap{grid-template-columns:1fr;}}
+
+</style>
+</head>
+<body>
+<main class="page v3-page">
+  <a class="back" href="multi-uav.html">← Back to Multi-UAV Coordination</a>
+  <h1>V3: Difficult Map</h1>
+  <div class="tags" aria-label="Skills">
+    <span class="tag">CP-SAT</span><span class="tag">Floyd–Warshall</span>
+  </div>
+  <p>Number of Constraints : <strong>21</strong></p>
+  <article class="v3-report" aria-label="Solver Report">
+<nav class="report-nav" aria-label="Report sections"><strong>Solver Report</strong><a href="#p1" aria-label="Section 1">01</a><a href="#p2" aria-label="Section 2">02</a><a href="#p3" aria-label="Section 3">03</a><a href="#p4" aria-label="Section 4">04</a><a href="#p5" aria-label="Section 5">05</a><a href="#p6" aria-label="Section 6">06</a><a href="#p7" aria-label="Section 7">07</a><a href="#p8" aria-label="Section 8">08</a><a href="#p9" aria-label="Section 9">09</a></nav>
+<section id="p1"><div class="num">01 / 09</div><h2 id="i59td">Conclusion</h2><div id="i8v3g" class="big">4001.8 s</div><p class="small">About 66 min 41.8 s — the moment all 43 sample boxes finish acceptance at the base</p><div class="kpis"><div class="kpi"></div><div class="kpi"></div><div class="kpi"></div></div><div id="i76rw" class="card">The point is not just finding a faster schedule, but proving mathematically that no earlier finish is possible.</div></section>
+
+<section id="p2"><div class="num">02 / 09</div><h2>What exactly are we computing</h2><p id="izdr3">Objective: minimize the time of the last acceptance completion.</p><div id="route3d"><div aria-label="3D route view" class="r3-card"><div class="r3-toolbar"><button id="iso" type="button">Oblique view</button><button id="top" type="button">North-up view</button><label>Elevation <select id="exag"><option value="1">×1</option><option value="4" selected>×4</option><option value="8">×8</option></select></label><label><input type="checkbox" id="terrain" checked/> Terrain</label><label><input type="checkbox" id="labels" checked/> Node labels</label><label><input type="checkbox" id="coverage"/> Base 3 km projection</label></div><div class="r3-map"><canvas id="scene" tabindex="0" aria-label="Drag or use the arrow keys to rotate. Scroll or press + or − to zoom. Use the node menu to inspect elevation.">3D mountain-watershed routes</canvas></div><div class="r3-legend"><span><i id="i9f7i" class="r3-key"></i>Reservoir legs</span><span><i id="iglyv" class="r3-key"></i>Canyon legs</span><span><i id="ib0qe" class="r3-key"></i>Cross-region leg</span><span><i id="ihphvq" class="r3-key"></i>Dead-end branches</span></div></div><aside class="r3-card"><h2>Nodes and elevations</h2><select id="node" aria-label="Select a node"></select><div id="detail" aria-live="polite" class="r3-reading"></div><h3>Cross-region leg</h3><p><strong>XW → K → XC</strong> is bidirectional. K is the bend.</p><p id="cross"></p><div class="r3-divider"></div><h3>Model assumptions</h3><p>The routes share nodes and elevations with the STK scenario. The terrain is a schematic surface with routes overlaid. Clearance and obstructions must be checked separately against real terrain.</p><p class="r3-note">Drag to rotate · Scroll to zoom · Select a node for details</p></aside></div><p id="i83nu">Inputs: 3 UAVs with different capabilities, 6 pickup sites, 20 bidirectional flight legs, and a hard quota of 43 boxes (24 water samples + 19 sediment samples).</p><h2>Before the solver, the inputs are organized as follows</h2><table><tbody><tr><th>Item</th><th>Value</th><th>Note</th></tr><tr><td>Candidate sortie patterns</td><td>110</td><td>UAV1 54, UAV2 54, UAV3 2; filtered by the airborne battery budget</td></tr><tr><td>Sortie slots</td><td>15</td><td>6 / 6 / 3 reserved for UAV1 / UAV2 / UAV3</td></tr><tr><td>Time unit</td><td>Integer microseconds</td><td id="iyrrqh">1 s scaled to 1,000,000; all quantities scaled together, error below one millionth of a second</td></tr><tr><td>Objective function</td><td>min max(acceptance end)</td><td>Only the latest sortie matters</td></tr></tbody></table></section>
+
+<section id="p3"><div class="num">03 / 09</div><h2 id="cpsat-title">CP-SAT at a glance (a solver in OR-Tools developed by Google)</h2><div id="cpsat-wrap" class="wrap"><pre id="cpsat-code">from ortools.sat.python import cp_model
+# Example
+# 1. Create the model
+model = cp_model.CpModel()
+
+# 2. Define integer variables from 0 to 100
+x = model.new_int_var(0, 100, "x")
+y = model.new_int_var(0, 100, "y")
+
+# 3. Add constraints and the objective
+model.add(x + y &lt;= 30)          # Constraint: x + y cannot exceed 30
+model.maximize(30 * x + 50 * y) # Objective: maximize 30x + 50y
+
+# 4. Solve and print the result
+solver = cp_model.CpSolver()
+status = solver.solve(model)
+if status == cp_model.OPTIMAL:
+    print(f"Optimal solution: x={solver.value(x)}, y={solver.value(y)}")
+
+# Output: Optimal solution: x=0, y=30</pre><div id="cpsat-steps" class="steps"><div id="cpsat-step1" class="step"><div class="i">01</div><div><b>Create the model</b><div class="fn">cp_model.CpModel()</div><p>An empty container; all variables, constraints and the objective are attached to it.</p></div></div><div id="cpsat-step2" class="step"><div class="i">02</div><div><b>Define variables</b><div class="fn">new_int_var(0, 100, name)</div><p>Declare unknowns together with their value ranges.</p></div></div><div id="cpsat-step3" class="step"><div class="i">03</div><div><b>Add constraints and the objective</b><div class="fn">add() / maximize()</div><p>State what counts as a legal solution, then give the optimization direction.</p></div></div><div id="cpsat-step4" class="step"><div class="i">04</div><div><b>Solve and print the result</b><div class="fn">CpSolver() / solve() / value()</div><p>Read the status and the concrete value of each variable.</p></div></div></div></div></section>
+
+<section id="p4"><div class="num">04 / 09</div><h2 id="cmp-title">CP-SAT vs Q-Learning: four key differences</h2><table id="cmp-table"><tbody><tr><th>Dimension</th><th>CP-SAT</th><th>Q-Learning</th></tr><tr><td>Nature</td><td>A constraint programming solver</td><td>A reinforcement learning algorithm</td></tr><tr><td>How you use it</td><td>Declare variables, constraints and an objective</td><td>Define S, A, P, γ, R and train it through interaction</td></tr><tr><td>Result guarantee</td><td>Can prove optimality / infeasibility (given enough time)</td><td>Usually approximate; optimality not guaranteed</td></tr><tr><td>Suitable problems</td><td>Static combinatorial optimization: scheduling, allocation, routing</td><td>Sequential decisions, changing environments, learning a policy from reward feedback</td></tr></tbody></table><p id="cmp-note" class="small">This problem uses CP-SAT: the route graph is fully known and bounds are required. Q-Learning belongs to the later stage with unknown routes and local observations only; the two lines are reported separately.</p></section>
+
+<section id="p5"><div class="num">05 / 09</div><h2>Preprocessing: compute the shortest routes first with Floyd-Warshall</h2><p>The problem requires shortest paths between adjacent stops. That is a rule, not a decision to optimize, so it is precomputed offline into a constant table rather than chosen by the solver.</p><ul><li>Graph: 15 nodes, 20 bidirectional edges; one Floyd-Warshall triple loop produces the 7×7 distance matrix of operating points.</li><li id="iclpwy"><div>K is only a cross-region bend, not a graph node; the 4.428480 km of XW–XC is stored in the edge weight as XW–K + K–XC.</div><div id="iko8ul">Of the 9 cross-region pairs, 7 route back through base D: W1→C1 = W1 &gt; JW1 &gt; D &gt; JC1 &gt; C1 = 3.906363 km, much shorter than the cross-region polyline</div></li></ul><div id="iyawec" class="card">Purpose: path lengths are input constants, not outputs of CP-SAT.</div><div class="table-scroll"><table class="distance"><caption>7 × 7 shortest-route matrix (km; rounded to three decimals). Darker cells indicate greater distances.</caption><thead><tr><th scope="col">Site</th><th scope="col">D</th><th scope="col">W1</th><th scope="col">W2</th><th scope="col">W3</th><th scope="col">C1</th><th scope="col">C2</th><th scope="col">C3</th></tr></thead><tbody><tr><th scope="row">D</th><td style="--distance:0.000">0</td><td style="--distance:0.213">1.921</td><td style="--distance:0.395">3.553</td><td style="--distance:0.623">5.606</td><td style="--distance:0.221">1.985</td><td style="--distance:0.385">3.468</td><td style="--distance:0.598">5.385</td></tr><tr><th scope="row">W1</th><td style="--distance:0.213">1.921</td><td style="--distance:0.000">0</td><td style="--distance:0.181">1.632</td><td style="--distance:0.413">3.719</td><td style="--distance:0.434">3.906</td><td style="--distance:0.599">5.389</td><td style="--distance:0.812">7.306</td></tr><tr><th scope="row">W2</th><td style="--distance:0.395">3.553</td><td style="--distance:0.181">1.632</td><td style="--distance:0.000">0</td><td style="--distance:0.232">2.087</td><td style="--distance:0.615">5.538</td><td style="--distance:0.780">7.021</td><td style="--distance:0.993">8.938</td></tr><tr><th scope="row">W3</th><td style="--distance:0.623">5.606</td><td style="--distance:0.413">3.719</td><td style="--distance:0.232">2.087</td><td style="--distance:0.000">0</td><td style="--distance:0.843">7.591</td><td style="--distance:0.884">7.960</td><td style="--distance:0.920">8.280</td></tr><tr><th scope="row">C1</th><td style="--distance:0.221">1.985</td><td style="--distance:0.434">3.906</td><td style="--distance:0.615">5.538</td><td style="--distance:0.843">7.591</td><td style="--distance:0.000">0</td><td style="--distance:0.173">1.553</td><td style="--distance:0.386">3.470</td></tr><tr><th scope="row">C2</th><td style="--distance:0.385">3.468</td><td style="--distance:0.599">5.389</td><td style="--distance:0.780">7.021</td><td style="--distance:0.884">7.960</td><td style="--distance:0.173">1.553</td><td style="--distance:0.000">0</td><td style="--distance:0.213">1.916</td></tr><tr><th scope="row">C3</th><td style="--distance:0.598">5.385</td><td style="--distance:0.812">7.306</td><td style="--distance:0.993">8.938</td><td style="--distance:0.920">8.280</td><td style="--distance:0.386">3.470</td><td style="--distance:0.213">1.916</td><td style="--distance:0.000">0</td></tr></tbody></table></div></section>
+
+<section id="p6"><div class="num">06 / 09</div><h2 id="io16kp">Pruning</h2><p id="i38s22">Without pruning: the first 300 s run returned only a feasible solution, with a lower bound of 505 s — far from the 4001 s answer. After tightening the upper bound, the solver even failed to find any feasible solution (UNKNOWN).</p><table><caption>Lower-bound progression across three runs</caption><thead><tr><th scope="col">Run</th><th scope="col">Analytical bound added</th><th scope="col">Lower bound (s)</th></tr></thead><tbody><tr><td>1</td><td>None</td><td>505</td></tr><tr><td>2</td><td>Per-UAV sequential chain</td><td>3744.876</td></tr><tr><td>3</td><td>Minimum single-sortie span</td><td>4001.812181</td></tr></tbody></table><p class="small">In the third run, the lower bound matches the best feasible upper bound: 4001.812181 s.</p><table><tbody><tr><th>Category</th><th>Method</th><th>Effect</th></tr><tr><td>Shrink the search space</td><td>Filter patterns by no-wait airborne time ≤ airborne budget</td><td>About 1956 permutations → 110 candidates</td></tr><tr id="ih9wrj"><td id="ilrj4b">Raise the lower bound</td><td id="icdt84">Takeoff/landing pad 60N, acceptance 20N+215, per-UAV sequential chain, minimum single-sortie span</td><td id="iynq5n">Lower bound 505 → 3744.876 → 4001.812181</td></tr><tr id="iycg4f"><td>Lower the upper bound</td><td>Restrict T to the known feasible solution</td><td>4645.642 → 4001.812</td></tr><tr id="i769fj"><td>Remove symmetry, add helpers</td><td>Slot prefixes, monotone takeoff times, warm start, parallel search</td><td>From UNKNOWN to OPTIMAL</td></tr></tbody></table><h2>The decisive one: the per-UAV sequential chain</h2><p id="ise74p">Two bounds that apply to every feasible solution:</p><ul id="ir601g"><li id="ins18s">Minimum span of one sortie = flight time + 30 s setup per stop + 15 s per box (10 loading + 5 acceptance) + 20 s acceptance. In this problem 9 of the 10 sorties exactly meet this bound, so it is tight.</li><li id="iw8zw3">Chain one UAV's sorties: T ≥ sum of their minimum spans + 120 s battery swap × (sorties − 1).</li></ul><p id="ind48k">UAV2's three sorties run back-to-back with no idle gap</p><pre>953.628 + 1381.270 + 1426.915 + 120 × 2 ≈ 4001.813 s (rounded terms); using full precision: 4001.812181 s.</pre><p id="ijbnoe">Exactly equal to the best solution found</p><div class="card">Note: a warm start (AddHint) only hands a known feasible solution to the solver; it does not raise the lower bound. Also, the three runs used different time limits and parameters, so the figures above are actual logs, not a controlled ablation.</div></section>
+
+<section id="p7"><div class="num">07 / 09</div><h2>Solver functions and CP-SAT's solving mode</h2><p>CP-SAT is declarative: you state what counts as a valid answer and it searches on its own. Internally: presolve → LP relaxation → branch and bound + constraint propagation + cuts, in parallel threads.</p><pre>model.AddNoOverlap(acceptance_intervals)   # The acceptance bay serves one UAV at a time
+model.AddCumulative(bay_intervals, [1]*n, capacity)
+model.AddMaxEquality(T, acceptance_ends)   # Use the latest acceptance time
+model.Minimize(T)</pre><h2>How to read the four statuses</h2><table><tbody><tr><th>Status</th><th>Meaning</th></tr><tr><td>OPTIMAL</td><td>Optimal found and proven (upper bound = lower bound)</td></tr><tr><td>FEASIBLE</td><td>Feasible solution found, optimality unproven; report the gap</td></tr><tr><td>INFEASIBLE</td><td>Constraints contradict each other; check for a reversed constraint or too small a variable upper bound</td></tr><tr><td>UNKNOWN</td><td>Neither a solution nor a proof within the time limit</td></tr></tbody></table><p>Solving mode: one offline, centralized run (a fixed seed aids reproducibility; parallel runs may vary), with a time limit and warm start; not an in-flight decision process.</p></section>
+
+<section id="p8"><div class="num">08 / 09</div><h2>Result and optimality evidence</h2><div class="kpis"><div class="kpi"></div><div class="kpi"></div><div class="kpi"></div></div>
+<div id="gantt" class="gantt-root">
+<div class="legend"><span class="lg"><i class="sw sw-1"></i>Cruise</span><span class="lg"><i class="sw sw-2"></i>Pickup and loading (bay occupied)</span><span class="lg"><i class="sw sw-3"></i>Base takeoff / landing: 30 s</span><span class="lg"><i class="sw sw-4"></i>Base acceptance</span><span class="lg"><i class="sw sw-5"></i>Airborne waiting</span><span class="lg"><i class="sw line"></i>Finish line: T = 4001.812181 s</span></div>
+<div class="gantt-scroll" tabindex="0" aria-label="Scroll the schedule horizontally"><div class="chart"><div class="axis"><span>0 s</span><span>1000</span><span>2000</span><span>3000</span><span>4000</span></div><div class="row"><div class="label"><b>UAV2-1</b><span>C2 0/6 · 6 boxes</span></div><div class="track"><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="seg base" title="Base takeoff: 30 s"></i><i class="seg fly" title="Cruise to C2"></i><i class="seg load" title="C2: 30 s landing + load 6 boxes (90.000000 s) + 30 s takeoff; loading bay occupied for 150.000 s"></i><i class="seg fly" title="Return cruise to base D"></i><i class="seg base" title="Base landing: 30 s"></i><i class="seg acc" title="Base acceptance 6 boxes (50.000 s)"></i><i class="finish"></i></div><div class="end">953.628</div></div><div class="row"><div class="label"><b>UAV1-1</b><span>W2 0/2 · 2 boxes</span></div><div class="track"><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="seg base" title="Base takeoff: 30 s"></i><i class="seg fly" title="Cruise to W2"></i><i class="seg load" title="W2: 30 s landing + load 2 boxes (50.000000 s) + 30 s takeoff; loading bay occupied for 110.000 s"></i><i class="seg fly" title="Return cruise to base D"></i><i class="seg base" title="Base landing: 30 s"></i><i class="seg acc" title="Base acceptance 2 boxes (30.000 s)"></i><i class="finish"></i></div><div class="end">822.156</div></div><div class="row"><div class="label"><b>UAV3-1</b><span>C1 0/2 · 2 boxes</span></div><div class="track"><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="seg base" title="Base takeoff: 30 s"></i><i class="seg fly" title="Cruise to C1"></i><i class="seg load" title="C1: 30 s landing + load 2 boxes (50.000000 s) + 30 s takeoff; loading bay occupied for 110.000 s"></i><i class="seg fly" title="Return cruise to base D"></i><i class="seg base" title="Base landing: 30 s"></i><i class="seg acc" title="Base acceptance 2 boxes (30.000 s)"></i><i class="finish"></i></div><div class="end">756.255</div></div><div class="row"><div class="label"><b>UAV1-2</b><span>C2 1/0 · 1 boxes</span></div><div class="track"><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="seg base" title="Base takeoff: 30 s"></i><i class="seg fly" title="Cruise to C2"></i><i class="seg load" title="C2: 30 s landing + load 1 boxes (40.000000 s) + 30 s takeoff; loading bay occupied for 100.000 s"></i><i class="seg fly" title="Return cruise to base D"></i><i class="seg base" title="Base landing: 30 s"></i><i class="seg acc" title="Base acceptance 1 boxes (25.000 s)"></i><i class="finish"></i></div><div class="end">1705.180</div></div><div class="row"><div class="label"><b>UAV2-2</b><span>W3 4/2 · 6 boxes</span></div><div class="track"><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="seg base" title="Base takeoff: 30 s"></i><i class="seg fly" title="Cruise to W3"></i><i class="seg load" title="W3: 30 s landing + load 6 boxes (90.000000 s) + 30 s takeoff; loading bay occupied for 150.000 s"></i><i class="seg fly" title="Return cruise to base D"></i><i class="seg base" title="Base landing: 30 s"></i><i class="seg acc" title="Base acceptance 6 boxes (50.000 s)"></i><i class="finish"></i></div><div class="end">2454.897</div></div><div class="row"><div class="label"><b>UAV3-2</b><span>C1 0/4 · 4 boxes</span></div><div class="track"><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="seg base" title="Base takeoff: 30 s"></i><i class="seg fly" title="Cruise to C1"></i><i class="seg load" title="C1: 30 s landing + load 4 boxes (70.000000 s) + 30 s takeoff; loading bay occupied for 130.000 s"></i><i class="seg fly" title="Return cruise to base D"></i><i class="seg base" title="Base landing: 30 s"></i><i class="seg acc" title="Base acceptance 4 boxes (40.000 s)"></i><i class="seg wait" title="Airborne waiting 5.297092 s (counts toward the battery budget)"></i><i class="finish"></i></div><div class="end">1925.180</div></div><div class="row"><div class="label"><b>UAV1-3</b><span>W3 0/1 → W2 0/1 · 2 boxes</span></div><div class="track"><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="seg base" title="Base takeoff: 30 s"></i><i class="seg fly" title="Cruise to W3"></i><i class="seg load" title="W3: 30 s landing + load 1 boxes (40.000000 s) + 30 s takeoff; loading bay occupied for 100.000 s"></i><i class="seg fly" title="Cruise to W2"></i><i class="seg load" title="W2: 30 s landing + load 1 boxes (40.000000 s) + 30 s takeoff; loading bay occupied for 100.000 s"></i><i class="seg fly" title="Return cruise to base D"></i><i class="seg base" title="Base landing: 30 s"></i><i class="seg acc" title="Base acceptance 2 boxes (30.000 s)"></i><i class="finish"></i></div><div class="end">3052.407</div></div><div class="row"><div class="label"><b>UAV3-3</b><span>W1 12/0 · 12 boxes</span></div><div class="track"><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="seg base" title="Base takeoff: 30 s"></i><i class="seg fly" title="Cruise to W1"></i><i class="seg load" title="W1: 30 s landing + load 12 boxes (150.000000 s) + 30 s takeoff; loading bay occupied for 210.000 s"></i><i class="seg fly" title="Return cruise to base D"></i><i class="seg base" title="Base landing: 30 s"></i><i class="seg acc" title="Base acceptance 12 boxes (80.000 s)"></i><i class="finish"></i></div><div class="end">2875.516</div></div><div class="row"><div class="label"><b>UAV2-3</b><span>C2 3/0 → C3 3/0 · 6 boxes</span></div><div class="track"><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="seg base" title="Base takeoff: 30 s"></i><i class="seg fly" title="Cruise to C2"></i><i class="seg load" title="C2: 30 s landing + load 3 boxes (60.000000 s) + 30 s takeoff; loading bay occupied for 120.000 s"></i><i class="seg fly" title="Cruise to C3"></i><i class="seg load" title="C3: 30 s landing + load 3 boxes (60.000000 s) + 30 s takeoff; loading bay occupied for 120.000 s"></i><i class="seg fly" title="Return cruise to base D"></i><i class="seg base" title="Base landing: 30 s"></i><i class="seg acc" title="Base acceptance 6 boxes (50.000 s)"></i><i class="finish"></i></div><div class="end hi">4001.812</div></div><div class="row"><div class="label"><b>UAV1-4</b><span>C2 1/1 · 2 boxes</span></div><div class="track"><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="grid"></i><i class="seg base" title="Base takeoff: 30 s"></i><i class="seg fly" title="Cruise to C2"></i><i class="seg load" title="C2: 30 s landing + load 2 boxes (50.000000 s) + 30 s takeoff; loading bay occupied for 110.000 s"></i><i class="seg fly" title="Return cruise to base D"></i><i class="seg base" title="Base landing: 30 s"></i><i class="seg acc" title="Base acceptance 2 boxes (30.000 s)"></i><i class="finish"></i></div><div class="end">3950.430</div></div></div>
+</div><div class="note">The horizontal axis shows seconds from the start of UAV2-1’s takeoff. Each row is one sortie; the number at right is its acceptance completion time. Hover over a segment for its activity and duration. The red dashed line marks completion at 4001.812181 s. The final battery swap is excluded from the objective and not shown. The small red segment is UAV3-2’s 5.297092 s of airborne waiting.</div>
+</div>
+<p>Why 10 sorties beat 9: the reference makes the 2-box UAV1 fly two sorties for C3's 3 water boxes (span 2299.858 s); the optimum merges C2's 3 water boxes and C3's 3 water boxes into one UAV2 sortie, clearing the far sites at once.</p><p class="small">All 12 quota cells are met exactly (24 water + 19 sediment = 43 boxes); every sortie stays within capacity and its single-battery airborne budget.</p></section>
+
+<section id="p9"><div class="num">09 / 09</div>
+<div id="append-dataset">
+<div class="wrap" id="iyec"><header><h2 id="id8j">CP-SAT: an earlier attempt on a different dataset</h2></header><aside class="card"><h2>Dataset collection: MRTA Benchmark</h2><p>The benchmark asks which robots should perform which tasks, how to form teams, and in what order to execute the tasks so the team finishes and reaches the endpoint as early as possible.</p><p><a href="https://github.com/LT-UK/MRTA">MRTA benchmark repository</a>. Future work can validate and extend the algorithms on the dataset prepared for last semester’s course project.</p></aside><div class="cards"><article class="card blue"><div class="head"><h2 id="iysfi">This problem: UAV sample transport</h2><span class="tag blue">Scheduling / dispatch</span></div><div class="fig"><svg viewBox="0 0 520 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scheduling Gantt diagram"><text x="20" y="34" font-size="12" fill="#6b7280">Three UAVs work in parallel; blocks do not overlap within a row.</text><g font-size="12" fill="#2C2C2A"><text x="12" y="76" font-weight="600">UAV1</text><text x="12" y="136" font-weight="600">UAV2</text><text x="12" y="196" font-weight="600">UAV3</text></g><rect x="70" y="50" width="400" height="44" rx="8" fill="#eef0f2"></rect><rect x="70" y="110" width="400" height="44" rx="8" fill="#eef0f2"></rect><rect x="70" y="170" width="400" height="44" rx="8" fill="#eef0f2"></rect><g font-size="11" fill="#ffffff"><rect x="80" y="56" width="58" height="32" rx="6" fill="#378ADD"></rect><text x="109" y="76" text-anchor="middle">Pickup</text><rect x="152" y="56" width="52" height="32" rx="6" fill="#5DCAA5"></rect><text x="178" y="76" text-anchor="middle">Flight</text><rect x="228" y="56" width="56" height="32" rx="6" fill="#B4B2A9"></rect><text x="256" y="76" text-anchor="middle">Swap</text><rect x="80" y="116" width="86" height="32" rx="6" fill="#378ADD"></rect><text x="123" y="140" text-anchor="middle">Load + fly</text><rect x="190" y="116" width="60" height="32" rx="6" fill="#B4B2A9"></rect><text x="220" y="140" text-anchor="middle">Swap</text><rect x="80" y="176" width="104" height="32" rx="6" fill="#378ADD"></rect><text x="132" y="200" text-anchor="middle">Long-haul flight</text><rect x="198" y="176" width="76" height="32" rx="6" fill="#B4B2A9"></rect><text x="236" y="200" text-anchor="middle">Swap</text><rect x="288" y="176" width="90" height="32" rx="6" fill="#D85A30"></rect><text x="333" y="200" text-anchor="middle">Acceptance</text></g><line x1="382" y1="44" x2="382" y2="222" stroke="#E24B4A" stroke-width="1.5" stroke-dasharray="5 4"></line><text x="392" y="60" font-size="12" fill="#E24B4A" font-weight="600">T (makespan)</text><text x="392" y="78" font-size="11" fill="#6b7280">Minimize T</text><line x1="70" y1="232" x2="470" y2="232" stroke="#B4B2A9" stroke-width="1"></line><text x="470" y="246" text-anchor="end" font-size="11" fill="#6b7280">Time →</text></svg></div><ul><li>Decisions: which UAV goes, and when it starts (interval and integer variables)</li><li>Objective: linear — minimize the latest completion time T</li><li>Constraints: time exclusion, precedence, quota conservation (all linear)</li><li>Fits CP-SAT; UB = LB can be proven (OPTIMAL)</li></ul></article><article class="card teal"><div class="head"><h2 id="i9tr1">Earlier dataset: multi-UAV multi-target surveillance</h2><span class="tag teal" id="i8juk">Set selection</span></div><div class="fig"><svg viewBox="0 0 520 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Task allocation and coverage" id="i9bzb"><rect x="40" y="30" width="440" height="200" rx="12" fill="#f7f8f9" stroke="#e3e5e8"></rect><circle cx="170" cy="90" r="46" fill="none" stroke="#0F6E56" stroke-opacity="0.30" stroke-width="1.2" stroke-dasharray="4 4"></circle><circle cx="360" cy="165" r="46" fill="none" stroke="#185FA5" stroke-opacity="0.30" stroke-width="1.2" stroke-dasharray="4 4"></circle><circle cx="170" cy="90" r="9" fill="#E24B4A"></circle><circle cx="360" cy="165" r="9" fill="#E24B4A"></circle><g fill="#ffffff" stroke="#888780" stroke-width="1.5"><circle cx="140" cy="150" r="6"></circle><circle cx="250" cy="70" r="6"></circle><circle cx="290" cy="130" r="6"></circle><circle cx="430" cy="90" r="6"></circle><circle cx="430" cy="205" r="6"></circle><circle cx="90" cy="195" r="6"></circle><circle cx="240" cy="195" r="6"></circle><circle cx="330" cy="80" r="6"></circle></g><path d="M62 60 L78 60 L70 74 Z" fill="#0F6E56"></path><path d="M450 226 L466 226 L458 240 Z" fill="#185FA5"></path><path d="M70 60 L150 92" stroke="#0F6E56" stroke-width="1.3" stroke-dasharray="4 4" fill="none"></path><path d="M458 226 L378 168" stroke="#185FA5" stroke-width="1.3" stroke-dasharray="4 4" fill="none"></path><text x="70" y="50" font-size="11" fill="#0F6E56" font-weight="600">Agent A</text><text x="458" y="224" font-size="11" fill="#185FA5" font-weight="600" text-anchor="end">Agent B</text><text x="185" y="92" font-size="11" fill="#E24B4A" font-weight="600">Selected</text><text x="375" y="167" font-size="11" fill="#E24B4A" font-weight="600">Selected</text><text x="250" y="60" font-size="10.5" fill="#6b7280">Unselected target</text><text x="250" y="222" font-size="10.5" fill="#6b7280" text-anchor="middle">Selecting a point adds distance-decayed value from nearby targets.</text></svg></div><ul><li>Decisions: which targets to select (0/1 variables, one static assignment)</li><li>Objective: nonlinear — maximize Σ M·V·e^(−d/d₀)</li><li id="izpe1i">Scoring depends nonlinearly on the nearest selected target: Σ M·V·e^(−d_min/d₀).</li><li>Fits a greedy algorithm, with a 1−1/e approximation guarantee</li></ul></article></div><p id="ixod">One uses CP-SAT for an exact optimum, the other a greedy 1−1/e approximation — the difference lies in whether the objective is linear.</p><div id="ifi90h" class="append-sec"><h3 class="sec">So what kinds of problems can CP-SAT actually solve?</h3><p class="lead" id="ihyb7t">Linear + integer/logical + offline exact solving.</p><div class="fitgrid"><div class="fit good"><h4>Where CP-SAT fits (four checks)</h4><ul><li>Decisions: discrete or integer-izable — who, how many, when, yes/no</li><li>Objective: expressible as a linear weighted sum, or min/max of a linear expression</li><li>Constraints: linear equalities/inequalities or logic (capacity, mutual exclusion, precedence, budget)</li><li>Output: an optimality proof with UB = LB, or a feasible solution plus gap</li></ul><div class="chips"><span class="chip">Scheduling</span><span class="chip">Vehicle routing</span><span class="chip">Bin packing / cutting</span><span class="chip">Staff rostering</span><span class="chip">Resource allocation</span><span class="chip">Facility location</span><span class="chip">Constraint satisfaction</span></div></div><div class="fit bad"><h4 id="i73s67">Where CP-SAT does not fit</h4><ul><li>Objectives with nonlinear terms, such as products or exponentials, that cannot readily be reformulated for CP-SAT. A min/max of integer expressions is not by itself a barrier.</li><li>Continuous control, differential equations, or gradients required</li><li>Online real-time, learning while acting, or local observations only</li><li>Millions of variables, or millisecond-level response required</li></ul></div></div></div></div>
+</div>
+</section>
+  </article>
+</main>
+<script>
+(function(){
+"use strict";
+const data = {
+  "nodes": {
+    "D": [
+      0,
+      0,
+      350
+    ],
+    "JW1": [
+      -0.8,
+      0.4,
+      370
+    ],
+    "JW2": [
+      -2.05,
+      -0.25,
+      460
+    ],
+    "W1": [
+      -1.55,
+      1.1,
+      410
+    ],
+    "W2": [
+      -3.15,
+      1.4,
+      520
+    ],
+    "W3": [
+      -4.6,
+      -0.1,
+      590
+    ],
+    "XW": [
+      -2.65,
+      -1.15,
+      465
+    ],
+    "DW": [
+      -2.95,
+      2.05,
+      550
+    ],
+    "JC1": [
+      0.65,
+      -0.7,
+      345
+    ],
+    "JC2": [
+      0.65,
+      -1.9,
+      330
+    ],
+    "C1": [
+      1.55,
+      -1.2,
+      325
+    ],
+    "C2": [
+      1.65,
+      -2.75,
+      300
+    ],
+    "C3": [
+      1.9,
+      -4.65,
+      285
+    ],
+    "XC": [
+      0.65,
+      -3.6,
+      345
+    ],
+    "DC": [
+      0.12,
+      -2.4,
+      390
+    ],
+    "K": [
+      -1.6,
+      -2.95,
+      455
+    ]
+  },
+  "sites": {
+    "W1": [
+      "Open shoreline terrace",
+      24,
+      0
+    ],
+    "W2": [
+      "Inner reservoir bay",
+      0,
+      6
+    ],
+    "W3": [
+      "Reservoir inlet",
+      7,
+      5
+    ],
+    "C1": [
+      "Valley entrance terrace",
+      0,
+      12
+    ],
+    "C2": [
+      "Sharp canyon bend",
+      10,
+      14
+    ],
+    "C3": [
+      "Downstream confluence",
+      6,
+      0
+    ]
+  },
+  "routes": [
+    {
+      "id": 1,
+      "from": "D",
+      "to": "JW1",
+      "nodes": [
+        "D",
+        "JW1"
+      ],
+      "km": 0.8946507698538018,
+      "zone": "west",
+      "deadEnd": false
+    },
+    {
+      "id": 2,
+      "from": "JW1",
+      "to": "W1",
+      "nodes": [
+        "JW1",
+        "W1"
+      ],
+      "km": 1.0266937225872184,
+      "zone": "west",
+      "deadEnd": false
+    },
+    {
+      "id": 3,
+      "from": "JW1",
+      "to": "JW2",
+      "nodes": [
+        "JW1",
+        "JW2"
+      ],
+      "km": 1.4117719362559944,
+      "zone": "west",
+      "deadEnd": false
+    },
+    {
+      "id": 4,
+      "from": "W1",
+      "to": "W2",
+      "nodes": [
+        "W1",
+        "W2"
+      ],
+      "km": 1.6315943123215402,
+      "zone": "west",
+      "deadEnd": false
+    },
+    {
+      "id": 5,
+      "from": "W2",
+      "to": "W3",
+      "nodes": [
+        "W2",
+        "W3"
+      ],
+      "km": 2.087438621852149,
+      "zone": "west",
+      "deadEnd": false
+    },
+    {
+      "id": 6,
+      "from": "JW2",
+      "to": "W2",
+      "nodes": [
+        "JW2",
+        "W2"
+      ],
+      "km": 1.9839606850943392,
+      "zone": "west",
+      "deadEnd": false
+    },
+    {
+      "id": 7,
+      "from": "JW2",
+      "to": "XW",
+      "nodes": [
+        "JW2",
+        "XW"
+      ],
+      "km": 1.0816769388315532,
+      "zone": "west",
+      "deadEnd": false
+    },
+    {
+      "id": 8,
+      "from": "XW",
+      "to": "W3",
+      "nodes": [
+        "XW",
+        "W3"
+      ],
+      "km": 2.218248182688312,
+      "zone": "west",
+      "deadEnd": false
+    },
+    {
+      "id": 9,
+      "from": "W2",
+      "to": "DW",
+      "nodes": [
+        "W2",
+        "DW"
+      ],
+      "km": 0.6807348970047002,
+      "zone": "west",
+      "deadEnd": true
+    },
+    {
+      "id": 10,
+      "from": "D",
+      "to": "JC1",
+      "nodes": [
+        "D",
+        "JC1"
+      ],
+      "km": 0.9552617442355786,
+      "zone": "canyon",
+      "deadEnd": false
+    },
+    {
+      "id": 11,
+      "from": "JC1",
+      "to": "C1",
+      "nodes": [
+        "JC1",
+        "C1"
+      ],
+      "km": 1.0297572529484802,
+      "zone": "canyon",
+      "deadEnd": false
+    },
+    {
+      "id": 12,
+      "from": "JC1",
+      "to": "JC2",
+      "nodes": [
+        "JC1",
+        "JC2"
+      ],
+      "km": 1.2000937463381767,
+      "zone": "canyon",
+      "deadEnd": false
+    },
+    {
+      "id": 13,
+      "from": "C1",
+      "to": "C2",
+      "nodes": [
+        "C1",
+        "C2"
+      ],
+      "km": 1.5534236382905984,
+      "zone": "canyon",
+      "deadEnd": false
+    },
+    {
+      "id": 14,
+      "from": "JC2",
+      "to": "C2",
+      "nodes": [
+        "JC2",
+        "C2"
+      ],
+      "km": 1.3127833027579228,
+      "zone": "canyon",
+      "deadEnd": false
+    },
+    {
+      "id": 15,
+      "from": "JC2",
+      "to": "XC",
+      "nodes": [
+        "JC2",
+        "XC"
+      ],
+      "km": 1.7000661751826016,
+      "zone": "canyon",
+      "deadEnd": false
+    },
+    {
+      "id": 16,
+      "from": "C2",
+      "to": "XC",
+      "nodes": [
+        "C2",
+        "XC"
+      ],
+      "km": 1.3132117117966928,
+      "zone": "canyon",
+      "deadEnd": false
+    },
+    {
+      "id": 17,
+      "from": "XC",
+      "to": "C3",
+      "nodes": [
+        "XC",
+        "C3"
+      ],
+      "km": 1.633585014622747,
+      "zone": "canyon",
+      "deadEnd": false
+    },
+    {
+      "id": 18,
+      "from": "C2",
+      "to": "C3",
+      "nodes": [
+        "C2",
+        "C3"
+      ],
+      "km": 1.9164354933052146,
+      "zone": "canyon",
+      "deadEnd": false
+    },
+    {
+      "id": 19,
+      "from": "JC2",
+      "to": "DC",
+      "nodes": [
+        "JC2",
+        "DC"
+      ],
+      "km": 0.7310950690573697,
+      "zone": "canyon",
+      "deadEnd": true
+    },
+    {
+      "id": 20,
+      "from": "XW",
+      "to": "XC",
+      "nodes": [
+        "XW",
+        "K",
+        "XC"
+      ],
+      "km": 4.428480108449667,
+      "zone": "cross",
+      "deadEnd": false
+    }
+  ],
+  "ground": {
+    "D": [
+      30.999999999999993,
+      117.8,
+      350.0
+    ],
+    "JW1": [
+      31.003607363607358,
+      117.79162358070013,
+      370.0627169329673
+    ],
+    "JW2": [
+      30.997743475428308,
+      117.778537042048,
+      460.33404848352075
+    ],
+    "W1": [
+      31.009919909539676,
+      117.78376972029581,
+      410.2833933234215
+    ],
+    "W2": [
+      31.012622203070883,
+      117.7670155229123,
+      520.9313585311174
+    ],
+    "W3": [
+      30.999089142194734,
+      117.75183952615642,
+      591.6579518504441
+    ],
+    "XW": [
+      30.989625213316124,
+      117.77225757313931,
+      465.6540723377839
+    ],
+    "DW": [
+      31.01848488895625,
+      117.76910803013091,
+      551.0123018864542
+    ],
+    "JC1": [
+      30.99368642930386,
+      117.80680516278986,
+      345.071656065993
+    ],
+    "JC2": [
+      30.982863418266742,
+      117.80680441032978,
+      330.31722204294056
+    ],
+    "C1": [
+      30.98917598624694,
+      117.8162269827864,
+      325.30150001775473
+    ],
+    "C2": [
+      30.97519602667443,
+      117.81727143314956,
+      300.8084495905787
+    ],
+    "C3": [
+      30.958059008464872,
+      117.81988480850114,
+      286.984590199776
+    ],
+    "XC": [
+      30.967530888289904,
+      117.80680330601234,
+      346.0531305707991
+    ],
+    "DC": [
+      30.97835420900973,
+      117.80125612793107,
+      390.4544757967815
+    ],
+    "K": [
+      30.973392900032533,
+      117.78325266525037,
+      455.8854275671765
+    ]
+  },
+  "air": {
+    "D": [
+      30.999999999999986,
+      117.8,
+      410.0
+    ],
+    "JW1": [
+      31.003607329539534,
+      117.79162365942591,
+      430.0627163434401
+    ],
+    "JW2": [
+      30.997743496756925,
+      117.77853724375241,
+      520.3340453449637
+    ],
+    "W1": [
+      31.009919815859625,
+      117.78376987284518,
+      470.28339065331966
+    ],
+    "W2": [
+      31.012622083900872,
+      117.76701583293875,
+      580.9313497710973
+    ],
+    "W3": [
+      30.99908915088158,
+      117.75183997875553,
+      651.6579362694174
+    ],
+    "XW": [
+      30.989625311329352,
+      117.77225783383454,
+      525.6540661863983
+    ],
+    "DW": [
+      31.0184847144126,
+      117.76910832050594,
+      611.0122923562303
+    ],
+    "JC1": [
+      30.993686488935495,
+      117.80680509883788,
+      405.07165539171547
+    ],
+    "JC2": [
+      30.9828635801194,
+      117.80680434639198,
+      390.3172190487385
+    ],
+    "C1": [
+      30.989176088486758,
+      117.81622683029897,
+      385.30149718001485
+    ],
+    "C2": [
+      30.975196260954327,
+      117.81727127087034,
+      360.80844196584076
+    ],
+    "C3": [
+      30.958059404606228,
+      117.81988462170007,
+      346.9845714671537
+    ],
+    "XC": [
+      30.967531194954653,
+      117.80680324209528,
+      406.05312062613666
+    ],
+    "DC": [
+      30.978354413447395,
+      117.8012561161285,
+      450.45447150431573
+    ],
+    "K": [
+      30.97339315133592,
+      117.7832528225985,
+      515.8854192150757
+    ]
+  },
+  "viewCenter": [
+    30.98872512655051,
+    117.79057744550809,
+    0.18642780277878046
+  ],
+  "cruiseOffsetM": 60,
+  "baseRadiusKm": 3,
+  "origin": [
+    31.0,
+    117.8,
+    0
+  ]
+};
+const el = id => document.getElementById(id);
+const canvas = el("scene");
+const ctx = canvas.getContext("2d");
+const nodes = Object.entries(data.nodes);
+const name = {D:"Base terrace",JW1:"Reservoir junction 1",JW2:"Reservoir junction 2",JC1:"Canyon junction 1",JC2:"Canyon junction 2",
+  XW:"West crossing endpoint",XC:"East crossing endpoint",K:"Crossing bend",DW:"Reservoir dead end",DC:"Canyon dead end"};
+for (const [id,site] of Object.entries(data.sites)) name[id] = site[0];
+for (const [id] of nodes) el("node").add(new Option(id+" · "+name[id],id));
+el("cross").textContent = "3D length: "+data.routes.find(r=>r.zone==="cross").km.toFixed(2)+" km";
+const palette={west:"#1869ac",canyon:"#087765",cross:"#7739ad"};
+const bounds=[-5.4,3.3,-5.3,2.55];
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
+const mix=(a,b,f)=>a+(b-a)*f;
+const g=(x,y,x0,y0,w,d,h)=>h*Math.exp(-((x-x0)**2/w**2+(y-y0)**2/d**2));
+function baseHeight(x,y){
+  const land=365+26*Math.sin(x*1.55+y*.9)+17*Math.sin(x*2.8-y*2.2)+10*Math.cos(y*4.2+x)
+    +g(x,y,-4.8,1.45,1.55,1.8,260)+g(x,y,-3.9,-1.7,1.5,1.1,170)
+    +g(x,y,2.6,-2.3,.58,2.3,226)+g(x,y,.05,-3.3,.6,2.05,146);
+  const lakeMid=.38+.14*Math.sin((x+3.9)*2.05);
+  const lake=Math.sqrt(((x+3.46)/1.79)**2+((y-lakeMid)/.58)**2);
+  const riverMid=1.42-.32*y+.17*Math.sin(y*2.3);
+  const river=Math.abs(x-riverMid);
+  const along=clamp((-y-.55)/.9,0,1);
+  return mix(mix(land,302,Math.exp(-Math.pow(lake,5))*0.99),
+    306+(y+1)*10,along*Math.exp(-Math.pow(river/.39,2)));
+}
+const anchors=nodes.map(([,p])=>[...p,p[2]-baseHeight(p[0],p[1])]);
+function elevation(x,y){
+  let weighted=0,weights=0;
+  for(const [nx,ny,h,correction] of anchors){
+    const d=(x-nx)**2+(y-ny)**2;
+    if(d<1e-12) return h;
+    const w=Math.exp(-d/.53)/d;
+    weighted+=w*correction;weights+=w;
+  }
+  return baseHeight(x,y)+weighted/(weights+2.8);
+}
+function waterLevel(x,y,h){
+  const lakeMid=.38+.14*Math.sin((x+3.9)*2.05);
+  if(((x+3.46)/1.79)**2+((y-lakeMid)/.58)**2<1 && h<334) return 334;
+  const riverMid=1.42-.32*y+.17*Math.sin(y*2.3);
+  const riverLevel=315+(y+1)*10;
+  if(y<-1 && Math.abs(x-riverMid)<.18 && h<riverLevel) return riverLevel;
+  return 0;
+}
+const xs=Array.from({length:62},(_,i)=>mix(bounds[0],bounds[1],i/61));
+const ys=Array.from({length:57},(_,i)=>mix(bounds[2],bounds[3],i/56));
+for(const [id,[x,y]] of nodes){xs.push(x);ys.push(y)}
+const axis=values=>[...new Set(values)].sort((a,b)=>a-b);
+const xx=axis(xs), yy=axis(ys);
+const mesh=yy.map(y=>xx.map(x=>{
+  const h=elevation(x,y),water=waterLevel(x,y,h);
+  return [x,y,water||h,water>0];
+}));
+const faces=[];
+for(let j=1;j<mesh.length;j++) for(let i=1;i<xx.length;i++){
+  const a=mesh[j-1][i-1],b=mesh[j-1][i],c=mesh[j][i],d=mesh[j][i-1];
+  const h=(a[2]+b[2]+c[2]+d[2])/4;
+  const wet=[a,b,c,d].filter(p=>p[3]).length>=2;
+  const slopeX=(b[2]-a[2]+c[2]-d[2])/2/(b[0]-a[0]);
+  const slopeY=(d[2]-a[2]+c[2]-b[2])/2/(d[1]-a[1]);
+  const shade=clamp((slopeX-.8*slopeY)/8,-28,28);
+  const t=clamp((h-320)/390,0,1);
+  const rgb=wet?[71,154,174]:[mix(141,180,t),mix(168,158,t),mix(124,122,t)];
+  const fill="rgb("+rgb.map(v=>Math.round(v+(wet?0:shade))).join(",")+")";
+  faces.push({j,i,fill});
+}
+let yaw=.18,pitch=.84,zoom=1,selected="D",points=[],pending=false;
+const groundToCruise=([x,y,h])=>[x,y,h+data.cruiseOffsetM];
+const map=canvas.parentElement;
+const paint=()=>{
+  pending=false;
+  try{
+    if(!ctx) throw new Error("Canvas 2D is unavailable");
+    draw();
+    map.removeAttribute("data-error");
+  }catch(error){
+    map.setAttribute("data-error","The 3D map could not be drawn. Try opening this page in a browser.");
+    console.error("3D route map:",error);
+  }
+};
+const request=()=>{if(!pending){pending=true;requestAnimationFrame(paint)}};
+function readNode(id){
+  selected=id;el("node").value=id;
+  const [x,y,h]=data.nodes[id], site=data.sites[id];
+  const details=[["East / north offset",x.toFixed(2)+" / "+y.toFixed(2)+" km"],["Ground elevation",h+" m"],["Cruise elevation",(h+data.cruiseOffsetM)+" m"]];
+  if(site) details.push(["Water / sediment stock",site[1]+" / "+site[2]+" boxes"]);
+  const detail=el("detail");
+  detail.textContent="";
+  for(const [key,value] of details){
+    const row=document.createElement("div"),label=document.createElement("span"),number=document.createElement("strong");
+    label.textContent=key;number.textContent=value;
+    row.appendChild(label);row.appendChild(number);detail.appendChild(row);
+  }
+  request();
+}
+function draw(){
+  const {width:w,height:h}=canvas.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,2);
+  if(!w||!h) return;
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const scale=Math.min(w/10.7,h/8.25)*zoom;
+  const sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
+  const vertical=Number(el("exag").value);
+  const project=([x,y,z])=>{
+    const X=x+1.05,Y=y+1.25,Z=(z-382)*vertical/1000;
+    const side=X*cy-Y*sy, far=X*sy+Y*cy;
+    return [w*.5+scale*side,h*.52-scale*(far*sp+Z*cp),far*cp-Z*sp];
+  };
+  function polyline(poly,color,lineWidth,dash=[]){
+    ctx.beginPath();poly.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+    ctx.strokeStyle=color;ctx.lineWidth=lineWidth;ctx.setLineDash(dash);ctx.lineJoin="round";ctx.lineCap="round";ctx.stroke();ctx.setLineDash([]);
+  }
+  if(el("terrain").checked){
+    const projected=mesh.map(row=>row.map(project));
+    const tiles=faces.map(({j,i,fill})=>{
+      const polygon=[projected[j-1][i-1],projected[j-1][i],projected[j][i],projected[j][i-1]];
+      return [polygon,fill,polygon.reduce((z,p)=>z+p[2],0)];
+    }).sort((a,b)=>b[2]-a[2]);
+    for(const [polygon,fill] of tiles){
+      ctx.beginPath();polygon.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+      ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=fill;ctx.lineWidth=.55;ctx.stroke();
+    }
+  }else{
+    for(let x=-5;x<=3;x++) polyline([project([x,-5,300]),project([x,2.5,300])],"#b9ccc5",1);
+    for(let y=-5;y<=2;y++) polyline([project([-5.4,y,300]),project([3.3,y,300])],"#b9ccc5",1);
+  }
+  if(el("coverage").checked){
+    const ring=Array.from({length:101},(_,i)=>{
+      const a=2*Math.PI*i/100,r=data.baseRadiusKm;
+      return project([r*Math.cos(a),r*Math.sin(a),data.nodes.D[2]]);
+    });
+    polyline(ring,"#985a22",2,[6,5]);
+  }
+  const air={};
+  for(const [id,p] of nodes){
+    air[id]=project(groundToCruise(p));
+    if(id==="D"||data.sites[id]) {
+      const g=project(p);polyline([g,air[id]],"#f7faf4",1.7,[3,3]);
+      ctx.fillStyle="#2e4a40";ctx.fillRect(g[0]-2,g[1]-2,4,4);
+    }
+  }
+  for(const r of data.routes){
+    const path=r.nodes.map(id=>air[id]),width=r.zone==="cross"?4:2.5,dash=r.deadEnd?[6,5]:[];
+    polyline(path,"#f3f7ee",width+2,dash);polyline(path,palette[r.zone],width,dash);
+  }
+  points=nodes.map(([id])=>[id,air[id]]).sort((a,b)=>b[1][2]-a[1][2]);
+  const labelBoxes=[];
+  for(const [id,[x,y]] of points){
+    const important=id==="D"||data.sites[id];
+    const color=id==="D"?"#1a302c":id==="K"||id.startsWith("X")?palette.cross:/(^W|^JW|^DW)/.test(id)?palette.west:palette.canyon;
+    const r=important?5.6:3.3;
+    if(id===selected){ctx.beginPath();ctx.arc(x,y,r+4,0,Math.PI*2);ctx.strokeStyle="#ffcd65";ctx.lineWidth=3;ctx.stroke();}
+    ctx.beginPath();
+    if(id==="D")ctx.rect(x-r,y-r,2*r,2*r);else ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle=important?color:"#fff";ctx.fill();ctx.strokeStyle=important?"#fff":color;ctx.lineWidth=1.7;ctx.stroke();
+  }
+  if(el("labels").checked){
+    const order=[selected,"D",...Object.keys(data.sites),...nodes.map(([id])=>id)].filter((id,i,arr)=>arr.indexOf(id)===i);
+    for(const id of order){
+      const [x,y]=air[id],wide=id==="D"||id===selected||Boolean(data.sites[id]);
+      const value=id==="D"?"D Base":id;
+      ctx.font=(wide?"700 14px ":"600 12px ")+"Microsoft YaHei, sans-serif";
+      const tw=ctx.measureText(value).width;
+      for(const [dx,dy] of [[9,-13],[-tw-9,-13],[9,19],[-tw-9,19]]){
+        const left=x+dx,base=y+dy,box=[left-2,base-15,left+tw+2,base+3];
+        if(box[0]<8||box[2]>w-8||box[1]<10||box[3]>h-9||labelBoxes.some(a=>!(box[0]>a[2]||box[2]<a[0]||box[1]>a[3]||box[3]<a[1]))) continue;
+        labelBoxes.push(box);ctx.lineWidth=3;ctx.strokeStyle="#f4f7ee";ctx.strokeText(value,left,base);ctx.fillStyle="#153431";ctx.fillText(value,left,base);break;
+      }
+    }
+  }
+  const p0=project([0,0,0]),p1=project([0,1,0]),n=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]);
+  const from=[34,43],to=[34+22*(p1[0]-p0[0])/n,43+22*(p1[1]-p0[1])/n];
+  polyline([from,to],"#153431",2);ctx.fillStyle="#153431";ctx.font="600 13px sans-serif";ctx.fillText("N",to[0]-4,to[1]-5);
+  const len=scale;
+  polyline([[25,h-25],[25+len,h-25]],"#153431",2);
+  polyline([[25,h-29],[25,h-21]],"#153431",2);polyline([[25+len,h-29],[25+len,h-21]],"#153431",2);
+  ctx.fillText("1 km",27,h-32);
+}
+let drag=null;
+canvas.addEventListener("pointerdown",event=>{
+  canvas.setPointerCapture(event.pointerId);
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
+});
+canvas.addEventListener("pointermove",event=>{
+  if(!drag||drag.id!==event.pointerId)return;
+  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+  if(dx||dy){yaw+=dx*.011;pitch=clamp(pitch+dy*.009,.20,Math.PI/2);drag.moved=true;request();}
+  drag.x=event.clientX;drag.y=event.clientY;
+});
+canvas.addEventListener("pointerup",event=>{
+  if(drag&&!drag.moved){
+    const rect=canvas.getBoundingClientRect();
+    const match=[...points].reverse().find(([,p])=>Math.hypot(p[0]-(event.clientX-rect.left),p[1]-(event.clientY-rect.top))<12);
+    if(match) readNode(match[0]);
+  }
+  drag=null;
+});
+canvas.addEventListener("pointercancel",()=>{drag=null});
+canvas.addEventListener("wheel",event=>{event.preventDefault();zoom=clamp(zoom*Math.exp(-event.deltaY*.001),.55,3.8);request();},{passive:false});
+canvas.addEventListener("keydown",event=>{
+  switch(event.key){
+    case "ArrowLeft":yaw-=.14;break;case "ArrowRight":yaw+=.14;break;
+    case "ArrowUp":pitch=clamp(pitch+.11,.2,Math.PI/2);break;case "ArrowDown":pitch=clamp(pitch-.11,.2,Math.PI/2);break;
+    case "+":case "=":zoom=clamp(zoom*1.12,.55,3.8);break;case "-":zoom=clamp(zoom/1.12,.55,3.8);break;default:return;
+  }
+  event.preventDefault();event.stopPropagation();request();
+});
+el("iso").onclick=()=>{yaw=.18;pitch=.84;zoom=1;request();};
+el("top").onclick=()=>{yaw=0;pitch=Math.PI/2;zoom=1;request();};
+el("node").onchange=event=>readNode(event.target.value);
+for(const id of ["exag","terrain","labels","coverage"])el(id).addEventListener("change",request);
+readNode("D");
+if(typeof window.ResizeObserver==="function") new ResizeObserver(request).observe(map);
+window.addEventListener("resize",request);
+window.addEventListener("pageshow",request);
+})();
+</script>
+</body>
+</html>
