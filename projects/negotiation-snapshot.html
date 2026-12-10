@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三 Agent 双约束协商平台</title>
+<style>
+:root{
+  --bg:#f4f6fa; --panel:#fff; --line:#e3e8f0; --text:#1c2434; --muted:#6b7690;
+  --brand:#2f6bff; --danger:#d93a3a; --ok:#12855b; --warn:#d98324;
+  --a:#2f6bff; --b:#d98324; --c:#12855b;
+  --shadow:0 1px 2px rgba(20,35,70,.05),0 8px 24px rgba(20,35,70,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#cbd4e3;border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- 顶栏 ---------- */
+.topbar{height:58px;display:flex;align-items:center;gap:14px;padding:0 18px;background:var(--panel);
+  border-bottom:1px solid var(--line);position:relative;z-index:30}
+.iconbtn{width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:9px;
+  display:grid;place-items:center;font-size:16px;color:var(--muted);flex:none}
+.iconbtn:hover{border-color:var(--brand);color:var(--brand)}
+.brand{font-size:15px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+.brand small{display:block;font-size:11px;font-weight:400;color:var(--muted);letter-spacing:0}
+.tabs{display:flex;gap:4px;background:#eef2f8;padding:4px;border-radius:10px;margin-left:12px}
+.tab{border:0;background:transparent;padding:6px 18px;border-radius:7px;color:var(--muted);font-weight:600;font-size:13px}
+.tab.active{background:#fff;color:var(--brand);box-shadow:0 1px 3px rgba(20,35,70,.12)}
+.spacer{flex:1}
+.badge{font-size:11px;padding:5px 10px;border-radius:20px;background:#eef2f8;color:var(--muted);white-space:nowrap}
+.badge.live{background:#e6f6ee;color:var(--ok)}
+.badge.off{background:#f2f0e8;color:#8a7433}
+.badge.err{background:#fff0ef;color:var(--danger)}
+.logbtn{border:0;background:transparent;color:var(--muted);font-size:11px;padding:4px 7px;
+  border-radius:6px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.logbtn:hover{color:var(--brand);background:#eef2f8}
+.logdot{width:6px;height:6px;border-radius:50%;background:var(--danger);display:none}
+.logbtn.has-error .logdot{display:inline-block}
+.logpanel{position:absolute;right:18px;top:50px;width:410px;z-index:80;background:#fff;
+  border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px rgba(20,35,70,.18);
+  display:none;flex-direction:column;overflow:hidden}
+.logpanel.open{display:flex}
+.logpanel-head{padding:9px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;
+  gap:7px;font-size:12px;font-weight:700;background:#fbfcfe}
+.logpanel-head .mini{margin-left:0}
+.logpanel-head .mini:first-of-type{margin-left:auto}
+.loglist{overflow-y:auto;padding:7px 10px;display:grid;gap:4px;font-size:11px;max-height:280px}
+.logrow{display:flex;gap:8px;padding:4px 6px;border-radius:6px;background:#fbfcfe;line-height:1.5}
+.logrow time{color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.logrow .lv{font-weight:700;flex:none;width:40px}
+.logrow .msg{word-break:break-word;min-width:0}
+.logrow.ERROR{background:#fff1f0;color:var(--danger)}
+.logrow.WARN{background:#fff8ec;color:var(--warn)}
+.logempty{color:var(--muted);font-size:11.5px;padding:16px;text-align:center;line-height:1.7}
+.btn{border:1px solid var(--line);background:#fff;padding:7px 14px;border-radius:9px;font-weight:600;font-size:13px}
+.btn:hover{border-color:var(--brand);color:var(--brand)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:#2258e0;color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* ---------- 抽屉 ---------- */
+.layout{display:flex;height:calc(100% - 58px)}
+.drawer{width:0;flex:none;overflow:hidden;transition:width .24s ease;background:var(--panel);
+  border-right:0 solid var(--line);position:relative;z-index:20}
+.drawer.open{width:312px;border-right-width:1px}
+.drawer-inner{width:312px;height:100%;overflow-y:auto;padding:18px 18px 40px}
+.dsec{margin-bottom:22px}
+.dsec h3{margin:0 0 10px;font-size:12px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;
+  display:flex;align-items:center;gap:8px}
+.dsec h3::after{content:"";flex:1;height:1px;background:var(--line)}
+.field{margin-bottom:11px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+.field input[type=text],.field input[type=password],.field input[type=number],.field select{
+  width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfcfe;outline:none}
+.field input:focus,.field select:focus{border-color:var(--brand);background:#fff}
+.field textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;
+  background:#fbfcfe;outline:none;resize:vertical;line-height:1.5;font-size:12px}
+.field textarea:focus{border-color:var(--brand);background:#fff}
+.protos{display:grid;gap:7px}
+.proto{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fbfcfe;cursor:pointer;
+  display:flex;gap:9px;align-items:flex-start}
+.proto:hover{border-color:var(--brand)}
+.proto.on{border-color:var(--brand);background:#f0f5ff;box-shadow:0 0 0 2px rgba(47,107,255,.1)}
+.proto input{margin-top:4px;accent-color:var(--brand)}
+.proto b{display:block;font-size:13px}
+.proto span{font-size:11px;color:var(--muted)}
+.slot{border:1px dashed #c8d3e6;border-radius:9px;padding:11px;background:#fafbfe;font-size:12px;color:var(--muted)}
+.slot b{color:var(--text)}
+.agentrow{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.avatar-sm{width:36px;height:36px;border-radius:10px;flex:none;object-fit:cover;border:2px solid var(--line);
+  display:grid;place-items:center;font-weight:800;color:#fff;font-size:14px;background:var(--brand)}
+.agentrow .grow{flex:1;min-width:0}
+.agentrow input[type=text]{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fbfcfe}
+.mini{padding:5px 8px;font-size:11px;border:1px solid var(--line);background:#fff;border-radius:7px;white-space:nowrap}
+.mini:hover{border-color:var(--brand);color:var(--brand)}
+.hidden-file{display:none}
+.note{font-size:11px;color:var(--muted);line-height:1.55}
+.injstat{padding:8px 10px;border-radius:8px;background:#f3f6fb;color:var(--muted);font-size:12px;line-height:1.5;margin-bottom:10px}
+.injstat b{color:var(--text)}
+.subhead{font-size:12px;font-weight:500;margin:12px 0 6px;display:flex;align-items:center;gap:8px;color:var(--text)}
+.subhead .mini{margin-left:auto}
+.stopbtn{background:#fff;color:var(--danger);border:1px solid var(--danger)}
+.stopbtn:hover{background:#ffeceb;border-color:var(--danger);color:var(--danger)}
+.apicard{border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:8px;background:#fbfcfe}
+.apchead{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;margin-bottom:7px}
+.apchead .state{margin-left:auto;font-size:10px;font-weight:500;padding:1px 7px;border-radius:10px;background:#eef2f8;color:var(--muted)}
+.apchead .state.on{background:#e6f6ee;color:var(--ok)}
+.apchead .state.warn{background:#fff3e2;color:var(--warn)}
+.apirow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.apirow input,.apirow select{width:100%;min-width:0;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:11.5px}
+.modelstrip{margin-top:11px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--muted)}
+.modelstrip>b{color:var(--text);font-weight:600}
+.modelchip{background:#eef2f8;border:1px solid var(--line);border-radius:7px;padding:3px 9px;font-size:11px;color:var(--text)}
+.modelchip b{color:var(--brand)}
+.keystat{font-size:11px;color:var(--ok);margin-top:6px}
+.devcheck{margin:0 0 18px;border:1px dashed var(--line);border-radius:8px;padding:7px 10px;opacity:.78}
+.devcheck summary{cursor:pointer;font-size:11px;color:var(--muted);letter-spacing:.3px}
+.devcheck summary:hover{color:var(--brand)}
+.devcheck[open]{opacity:1}
+.drawer-actions{display:grid;gap:8px}
+.drawer-actions .btn{width:100%}
+
+/* ---------- 主区 ---------- */
+.main{flex:1;min-width:0;overflow:auto;padding:18px 20px 28px}
+.view{display:none;animation:fade .2s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+.viewhead{display:flex;align-items:baseline;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.viewhead h2{margin:0;font-size:17px}
+.viewhead .sub{font-size:12px;color:var(--muted)}
+
+/* ---------- 对话视图 ---------- */
+.stage{position:relative;height:min(660px,calc(100vh - 210px));min-height:480px;background:var(--panel);
+  border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.tri{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tri line{vector-effect:non-scaling-stroke}
+.tri .edge{stroke:#c2cfe4;stroke-width:2;stroke-dasharray:6 6}
+.tri .lead{stroke-width:1.5;stroke-dasharray:3 4;opacity:.6}
+.tri .refline{stroke-width:2.5;opacity:.9;stroke-dasharray:none}
+.hub{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);width:132px;height:132px;
+  border-radius:50%;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);
+  display:grid;place-items:center;text-align:center;z-index:3}
+.hub .ring{position:absolute;inset:7px;border-radius:50%;background:conic-gradient(var(--brand) 0deg,#eaf0fc 0deg)}
+.hub .inner{position:relative;width:102px;height:102px;border-radius:50%;background:#fff;display:grid;place-items:center;align-content:center}
+.hub .pct{font-size:23px;font-weight:800;line-height:1.1;color:var(--brand)}
+.hub .cap{font-size:10px;color:var(--muted);margin-top:3px}
+.hub .phase{font-size:10px;color:var(--text);font-weight:600;margin-top:5px}
+.node{position:absolute;transform:translate(-50%,-50%);z-index:5;display:grid;justify-items:center;gap:6px}
+.avatar{width:60px;height:60px;border-radius:18px;object-fit:cover;border:3px solid #fff;
+  box-shadow:0 3px 12px rgba(20,35,70,.18);display:grid;place-items:center;
+  font-weight:800;font-size:22px;color:#fff;background:var(--brand);transition:transform .2s,box-shadow .2s}
+.node.pulse .avatar{transform:scale(1.14);box-shadow:0 0 0 7px rgba(47,107,255,.18),0 3px 12px rgba(20,35,70,.2)}
+.node.speaking .avatar{transform:scale(1.09)}
+.nodename{background:#fff;border:1px solid var(--line);border-radius:20px;padding:3px 11px;font-size:11px;
+  font-weight:700;white-space:nowrap;box-shadow:0 1px 4px rgba(20,35,70,.06)}
+.noderole{font-size:10px;color:var(--muted)}
+.card{position:absolute;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);
+  display:flex;flex-direction:column;overflow:hidden;z-index:4}
+.card-head{padding:9px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;
+  font-size:12px;font-weight:700;background:#fbfcfe;flex:none}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.card-head .cnt{margin-left:auto;font-weight:500;color:var(--muted);font-size:11px}
+.msglist{overflow-y:auto;padding:9px 10px 11px;display:grid;gap:8px;align-content:start;flex:1}
+.msg{border:1px solid #edf1f7;background:#fbfcfe;border-radius:9px;padding:8px 9px;font-size:12px;line-height:1.55}
+.msg.latest{border-color:var(--brand);background:#f4f8ff;box-shadow:0 0 0 2px rgba(47,107,255,.08)}
+.msg-meta{display:flex;align-items:center;gap:7px;margin-bottom:5px;flex-wrap:wrap}
+.msg-meta time{font-variant-numeric:tabular-nums;font-size:10.5px;color:var(--muted);font-weight:600}
+.pill{font-size:10px;padding:1px 7px;border-radius:10px;background:#eef2f8;color:var(--muted)}
+.pill.r{background:#f0e9fb;color:#7255b8}
+.msg-text{word-break:break-word;color:#2a3448}
+.empty{color:#a3adc0;font-size:12px;text-align:center;padding:22px 8px;line-height:1.7}
+#cardA{left:1.6%;top:2.4%;width:28.5%;height:46%}
+#cardB{left:1.6%;bottom:2.4%;width:28.5%;height:49%}
+#cardC{right:1.6%;bottom:2.4%;width:28.5%;height:49%}
+#cardSys{right:1.6%;top:2.4%;width:28.5%;height:46%}
+#cardSys .msg{background:#fff9ef;border-color:#f2e4c8}
+#cardSys .msg.latest{border-color:var(--warn);background:#fff4e2}
+.legend{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:14px;
+  font-size:10.5px;color:var(--muted);background:rgba(255,255,255,.92);padding:5px 13px;border-radius:20px;
+  border:1px solid var(--line);z-index:6;white-space:nowrap}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+
+/* 引用 chip */
+.refchip{border:1px solid;border-radius:5px;padding:0 5px;margin:0 1px;font-size:11px;font-weight:700;
+  background:#fff;vertical-align:baseline;line-height:1.5}
+.refchip.cap{color:var(--brand);border-color:#b9cdf9;background:#f0f5ff}
+.refchip.seq{color:var(--warn);border-color:#f0d3a8;background:#fff7e9}
+.refchip.borrowed{box-shadow:0 0 0 2px rgba(18,133,91,.13);border-color:var(--ok);color:var(--ok);background:#effaf4}
+.refchip:hover{filter:brightness(.96)}
+#factPop{position:fixed;z-index:100;max-width:310px;background:#fff;border:1px solid var(--line);
+  border-radius:11px;box-shadow:0 10px 34px rgba(20,35,70,.18);padding:13px 14px;display:none;font-size:12px}
+#factPop h4{margin:0 0 7px;font-size:13px}
+#factPop .fmeta{font-size:11px;color:var(--muted);margin-bottom:7px}
+#factPop .ftext{line-height:1.6}
+#factPop .frefs{margin-top:9px;padding-top:8px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+
+/* 播放条 */
+.playbar{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:10px 14px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow);flex-wrap:wrap}
+.playbar .btn{padding:5px 11px;font-size:12px}
+.progress{flex:1;min-width:140px;height:6px;background:#e9eef6;border-radius:6px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--brand);width:0;transition:width .2s}
+.playinfo{font-size:11.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ---------- 任务视图 ---------- */
+.taskgrid{display:grid;grid-template-columns:1fr;gap:14px}
+.taskpanel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
+.taskpanel h3{margin:0 0 4px;font-size:14px;display:flex;align-items:center;gap:8px}
+.taskpanel .hint{font-size:11.5px;color:var(--muted);margin-bottom:12px}
+.opflow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px;font-size:12px}
+.opchip{border:1px solid var(--line);background:#fbfcfe;border-radius:8px;padding:5px 10px;font-size:12px}
+.opchip b{color:var(--brand)}
+.oparrow{color:var(--muted);font-weight:700}
+.factgrid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.factcard{border:1px solid var(--line);border-radius:11px;padding:12px;background:#fbfcfe}
+.factcard h4{font-size:12.5px;margin:0 0 10px;display:flex;align-items:center;gap:7px}
+.kindtag{font-size:10px;padding:1px 7px;border-radius:10px;background:#eef2f8;color:var(--muted);white-space:nowrap}
+.kindtag.seq{background:#fff3e2;color:var(--warn)}
+.factedit{margin-bottom:11px}
+.factedit .fid{font-size:10.5px;font-weight:800;color:var(--muted);margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.factedit textarea{width:100%;min-height:80px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;
+  background:#fff;font-size:12px;line-height:1.5;resize:vertical;outline:none}
+.factedit textarea:focus{border-color:var(--brand)}
+.taskactions{display:flex;gap:10px;margin-top:2px;align-items:center}
+.taskactions .btn{flex:none}
+.taskflag{font-size:11px;color:var(--muted);margin-left:auto}
+.taskflag.custom{color:var(--warn)}
+@media(max-width:1100px){.factgrid3{grid-template-columns:1fr}}
+
+/* ---------- 结果视图 ---------- */
+.evidence{border-radius:14px;padding:16px 18px;margin-bottom:14px;border:1px solid;box-shadow:var(--shadow)}
+.evidence.bad{background:#fff3f2;border-color:#f3c2be}
+.evidence.good{background:#eefaf4;border-color:#bce6d1}
+.evidence h3{margin:0 0 6px;font-size:15px;display:flex;align-items:center;gap:9px}
+.evidence .tag{font-size:11px;padding:2px 9px;border-radius:20px;background:#fff;border:1px solid}
+.evidence p{margin:0;font-size:12.5px;color:#4a556b;line-height:1.7}
+.evidence .viol{margin-top:9px;font-size:12px;color:var(--danger);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 16px;box-shadow:var(--shadow)}
+.kpi .k{font-size:11px;color:var(--muted);letter-spacing:.4px}
+.kpi .v{font-size:26px;font-weight:800;line-height:1.25;margin-top:3px}
+.kpi .d{font-size:11px;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;
+  margin-bottom:14px;box-shadow:var(--shadow)}
+.panel h3{margin:0 0 4px;font-size:14px}
+.panel .hint{font-size:11.5px;color:var(--muted);margin-bottom:13px}
+.factgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.factcol h4{font-size:12px;margin:0 0 8px;display:flex;align-items:center;gap:7px}
+.fact{border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin-bottom:8px;font-size:11.5px;
+  line-height:1.55;background:#fbfcfe}
+.fact.dim{opacity:.52}
+.fact.hot{border-color:var(--ok);background:#f1fbf6;box-shadow:0 0 0 2px rgba(18,133,91,.08)}
+.fact .fid{font-weight:800;font-size:11px;margin-right:6px}
+.fact .kind{font-size:10px;padding:1px 6px;border-radius:10px;background:#eef2f8;color:var(--muted)}
+.fact .kind.seq{background:#fff3e2;color:var(--warn)}
+.fact .state{display:block;margin-top:6px;font-size:10.5px;color:var(--muted)}
+.fact .state b{color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;color:var(--muted);font-weight:600;background:#fbfcfe}
+tr:last-child td{border-bottom:0}
+tr.picked{background:#f2f7ff}
+.yes{color:var(--ok);font-weight:700}
+.no{color:var(--danger);font-weight:700}
+.chip-sm{display:inline-block;font-size:10px;padding:1px 6px;border-radius:5px;background:#eef2f8;
+  color:var(--muted);margin:1px 3px 1px 0}
+.cmp{display:grid;gap:10px}
+.cmprow{display:grid;grid-template-columns:150px 1fr 1fr;gap:14px;align-items:center}
+.cmprow .nm{font-size:12px;font-weight:700}
+.bar{height:9px;background:#eef2f8;border-radius:6px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;border-radius:6px}
+.bar .lbl{position:absolute;right:7px;top:-4px;font-size:10px;color:var(--muted);font-weight:700}
+.cmplegend{display:flex;gap:20px;font-size:11px;color:var(--muted);margin-bottom:12px}
+.cmplegend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.conclusion{border-left:3px solid var(--brand);background:#f5f8ff;padding:11px 14px;border-radius:0 9px 9px 0;
+  font-size:12.5px;line-height:1.7;margin-top:12px}
+.warnline{font-size:11px;color:#8a7433;background:#fbf7e9;border:1px solid #eee0b8;
+  padding:8px 12px;border-radius:9px;margin-top:12px}
+/* 运行校验：一眼判断「到底跑没跑、调没调大模型」 */
+.runcheck{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px 16px;
+  margin-bottom:14px;box-shadow:var(--shadow)}
+.runcheck.alert{border-color:#f0b9b4;background:#fff6f5}
+.runcheck h3{margin:0 0 10px;font-size:13px;display:flex;align-items:center;gap:9px}
+.rcgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-size:11.5px;color:var(--muted)}
+.rcgrid b{display:block;font-size:13px;color:var(--text);margin-top:2px}
+.rcverdict{margin-top:11px;padding:9px 12px;border-radius:9px;background:#eef8f2;color:var(--ok);
+  font-size:12px;font-weight:700}
+.runcheck.alert .rcverdict{background:#ffeceb;color:var(--danger)}
+@media(max-width:1100px){.rcgrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:1100px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .factgrid{grid-template-columns:1fr}
+  .stage{height:640px}
+  #cardA,#cardB,#cardC,#cardSys{width:31%}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <button class="iconbtn" id="drawerBtn" title="展开/收起配置">☰</button>
+  <div class="brand">三 Agent 双约束协商平台<small>加工能力 × 加工顺序 · 在协商环节联合讨论</small></div>
+  <div class="tabs">
+    <button class="tab active" data-tab="task">任务视图</button>
+    <button class="tab" data-tab="chat">对话视图</button>
+    <button class="tab" data-tab="result">结果视图</button>
+  </div>
+  <button class="logbtn" id="logBtn" title="查看运行日志与报错">日志<span class="logdot" id="logDot"></span></button>
+  <div class="spacer"></div>
+  <span class="badge off" id="connBadge">离线快照</span>
+  <span class="badge off" id="sourceBadge">内置快照</span>
+  <span class="badge" id="protoBadge">有规矩</span>
+  <button class="btn" id="compareBtn">三组梯度对照</button>
+  <button class="btn stopbtn" id="stopBtn" hidden>停止</button>
+  <button class="btn primary" id="runBtn">运行当前配置</button>
+  <div class="logpanel" id="logPanel">
+    <div class="logpanel-head"><span class="dot" style="background:var(--brand)"></span>运行日志 / 报错
+      <button class="mini" id="logRefresh">刷新</button>
+      <button class="mini" id="logClear">清空</button>
+      <button class="mini" id="logClose">关闭</button></div>
+    <div class="loglist" id="logList"></div>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- ============ 左侧可收起抽屉 ============ -->
+  <aside class="drawer open" id="drawer">
+    <div class="drawer-inner">
+      <div class="dsec">
+        <h3>实验配置</h3>
+        <div class="field"><label>开会方式（实验自变量）</label>
+          <div class="protos" id="protoList"></div>
+        </div>
+        <div class="field"><label>运行模式</label>
+          <select id="cfgRunMode">
+            <option value="snapshot">快照（离线静态结果 · 秒开）</option>
+            <option value="owner">站长 key（真 LLM · 站点已注入）</option>
+            <option value="guest">我的 key（真 LLM · 自己填写）</option>
+          </select>
+        </div>
+        <details class="devcheck" id="devCheck">
+          <summary>研究者：确定性自检（mock）</summary>
+          <div class="field"><label style="display:flex;gap:8px;align-items:center">
+            <input type="checkbox" id="cfgMockCheck" style="width:auto"> 启用确定性代理自检（不消耗任何 key）</label></div>
+          <div class="note">勾选后忽略上方「运行模式」，用确定性策略代理跑一次完整闭环，
+            只验证平台与因果链，<b>不产生研究结论</b>。访客一般无需理会。</div>
+        </details>
+        <div class="field"><label>LLM 厂商</label><select id="cfgProvider"></select></div>
+        <div class="field"><label>模型</label><input type="text" id="cfgModel" placeholder="deepseek-chat"></div>
+        <div class="field"><label>Seed（可复现）</label><input type="number" id="cfgSeed" value="42"></div>
+        <div class="field"><label>讨论轮数（来回几轮，1–10）</label>
+          <input type="number" id="cfgRounds" value="2" min="1" max="10"></div>
+        <div class="field"><label>讨论总时限（秒，0 = 不限）</label>
+          <input type="number" id="cfgDiscussionSeconds" value="0" min="0" max="600"></div>
+        <div class="field"><label>单次 API 调用超时（秒）</label>
+          <input type="number" id="cfgTimeout" value="120" min="10" max="300"></div>
+        <div class="field"><label>单次发言长度上限（tokens）</label>
+          <input type="number" id="cfgMaxTokens" value="512" min="64" max="8192"></div>
+        <div class="note" style="margin:-4px 0 10px">「单次 API 调用超时」是一次请求等模型回话的上限；
+          「讨论总时限」是整场协商最长跑多久；「讨论轮数」是三台设备来回几轮。三者互不相同。</div>
+        <div class="field"><label style="display:flex;gap:8px;align-items:center">
+          <input type="checkbox" id="cfgJson" checked style="width:auto"> 强制 JSON 输出（部分厂商需关闭）</label></div>
+      </div>
+
+      <div class="dsec">
+        <h3>注入内容管理</h3>
+        <div class="injstat" id="injStat">本次运行注入：— 条规则 + — 条叮嘱</div>
+
+        <div class="subhead">对话规则（每行一条 · 最多 20 条 · 每条 ≤200 字）
+          <button class="mini" id="clearRulesBtn">清空规则</button></div>
+        <div class="field"><label>注入方式</label>
+          <select id="cfgRuleMode">
+            <option value="off">不注入（对照组）</option>
+            <option value="prompt">写入每次协商提示词（软约束）</option>
+          </select>
+        </div>
+        <div class="field">
+          <textarea id="cfgRules" rows="4" placeholder="例如：不许打断其他设备的发言"></textarea>
+        </div>
+        <button class="btn" id="saveRulesBtn" style="width:100%">保存对话规则</button>
+
+        <div class="subhead">只叮嘱对照组 · 自定义叮嘱（纯文字）
+          <button class="mini" id="clearHintBtn">清空叮嘱</button></div>
+        <div class="field">
+          <textarea id="cfgHint" rows="3" placeholder="例如：请充分交流，主动分享你所知道的全部信息…"></textarea>
+        </div>
+        <button class="btn" id="saveHintBtn" style="width:100%">保存叮嘱</button>
+
+        <div class="note" style="margin-top:8px">规则写 <code>negotiation_rules.json</code>、
+          叮嘱写 <code>negotiation_hint.json</code>，都只在本机、不随部署包分发。规则是
+          <b>提示词软约束</b>（进入每次调用）；叮嘱只在「只叮嘱」对照组生效。上方统计显示
+          最近一次运行实际注入了几条规则 + 几条叮嘱。</div>
+      </div>
+
+      <div class="dsec">
+        <h3>Agent 图标与名称</h3>
+        <div id="agentCfg"></div>
+        <div class="note">图片只存在本浏览器（localStorage），不会上传到服务器。点头像可换图。</div>
+      </div>
+
+      <div class="dsec" id="guestKeySec">
+        <h3>我的 key（可选项）</h3>
+        <div class="field"><input type="password" id="cfgKey" placeholder="选「我的 key」模式时填入" autocomplete="off"></div>
+        <div class="note" id="guestKeyNote">仅本次运行有效，<b>不写入服务器、不落盘、不覆盖站长 key</b>；
+          多访客各自独立，互不串号。站长 key 只放在云端密钥里，网页永不回显明文。</div>
+        <div class="keystat" id="keyStat">当前状态：未配置</div>
+      </div>
+
+      <div class="dsec">
+        <h3>三个 Agent 独立 API</h3>
+        <div class="field"><label>模型分配模式</label>
+          <select id="cfgAgentMode">
+            <option value="single">单 key（默认 · 主实验，三台同模型）</option>
+            <option value="per_agent">三个 Agent 各自独立</option>
+          </select>
+        </div>
+        <div id="agentApiCfg"></div>
+        <div class="note">每台设备可填不同厂商、模型、接口地址与 key。留空的项回退到默认配置；
+          <b>填了独立 key 必须同时选对应平台</b>，否则会拿默认地址去请求而报 401。
+          本地模式下 key 写本地 <code>.env</code>；云端模式下仅本次运行有效、不落盘。
+          网页永不回显。独立模式会引入「模型能力差异」变量，主实验建议保持单 key。</div>
+      </div>
+
+      <div class="dsec">
+        <h3>场景说明</h3>
+        <div class="note" id="scenarioNote">三道工序 OP1 切割 → OP2 高级钻 → OP3 装配。每台设备各持 2 条私有事实：能力与时序单独看都可行，合起来在 Z1 工位 slot 2 撞车。</div>
+      </div>
+
+      <div class="drawer-actions">
+        <button class="btn" id="saveBtn">保存配置到 .env</button>
+        <button class="btn" id="resetBtn">重置图标与名称</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ 主区 ============ -->
+  <main class="main">
+    <!-- ---------- 任务视图 ---------- -->
+    <section class="view active" id="viewTask">
+      <div class="viewhead">
+        <h2>任务视图</h2>
+        <span class="sub" id="taskSub">先看清「共同的任务」和每台设备手里的「小纸条」，再开始协商。</span>
+      </div>
+      <div id="taskBody"></div>
+    </section>
+
+    <!-- ---------- 对话视图 ---------- -->
+    <section class="view" id="viewChat">
+      <div class="viewhead">
+        <h2>对话视图</h2>
+        <span class="sub" id="chatSub">三角形三个顶点是三台设备；旁边框内按时间戳列出各自发言。带 ↗ 的引用表示「引用了别人手里的私有事实」。</span>
+      </div>
+      <div class="stage" id="stage">
+        <svg class="tri" id="tri" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="hub">
+          <div class="ring" id="hubRing"></div>
+          <div class="inner">
+            <div class="pct" id="hubPct">0%</div>
+            <div class="cap">独有信息汇集率</div>
+            <div class="phase" id="hubPhase">等待播放</div>
+          </div>
+        </div>
+        <div id="nodes"></div>
+        <div class="card" id="cardA"><div class="card-head"><span class="dot" style="background:var(--a)"></span><span id="headA">Agent A</span><span class="cnt" id="cntA">0 条</span></div><div class="msglist" id="listA"></div></div>
+        <div class="card" id="cardB"><div class="card-head"><span class="dot" style="background:var(--b)"></span><span id="headB">Agent B</span><span class="cnt" id="cntB">0 条</span></div><div class="msglist" id="listB"></div></div>
+        <div class="card" id="cardC"><div class="card-head"><span class="dot" style="background:var(--c)"></span><span id="headC">Agent C</span><span class="cnt" id="cntC">0 条</span></div><div class="msglist" id="listC"></div></div>
+        <div class="card" id="cardSys"><div class="card-head"><span class="dot" style="background:var(--warn)"></span><span>汇总者 / 系统消息</span><span class="cnt" id="cntSys">0 条</span></div><div class="msglist" id="listSys"></div></div>
+        <div class="legend">
+          <span><i style="background:var(--brand)"></i>加工能力事实</span>
+          <span><i style="background:var(--warn)"></i>加工顺序事实</span>
+          <span><i style="background:var(--ok)"></i>跨设备引用（关键证据）</span>
+          <span>协商时钟为回放时间</span>
+        </div>
+      </div>
+      <div class="playbar">
+        <button class="btn" id="playBtn">▶ 播放</button>
+        <button class="btn" id="prevBtn">上一条</button>
+        <button class="btn" id="nextBtn">下一条</button>
+        <button class="btn" id="allBtn">全部显示</button>
+        <button class="btn" id="rewindBtn">重置</button>
+        <div class="progress"><i id="progBar"></i></div>
+        <span class="playinfo" id="playInfo">0 / 0 条</span>
+      </div>
+    </section>
+
+    <!-- ---------- 结果视图 ---------- -->
+    <section class="view" id="viewResult">
+      <div class="viewhead">
+        <h2>结果视图</h2>
+        <span class="sub">从「哪些私有事实被摊开」一路看到「方案是否真的能跑通」。</span>
+      </div>
+      <div id="resultBody"></div>
+    </section>
+  </main>
+</div>
+
+<div id="factPop"></div>
+
+<!--SNAPSHOT_START--><script id="offline-snapshot" type="application/json">{"meta":{"mode":"snapshot","providers":[{"key":"deepseek","label":"深度求索 DeepSeek（推荐）","model":"deepseek-chat","base_url":"https://api.deepseek.com/v1","json_mode":true},{"key":"qwen","label":"阿里通义千问（百炼兼容模式）","model":"qwen-plus","base_url":"https://dashscope.aliyuncs.com/compatible-mode/v1","json_mode":true},{"key":"glm","label":"智谱 GLM（有免费模型）","model":"glm-4-flash","base_url":"https://open.bigmodel.cn/api/paas/v4","json_mode":false},{"key":"siliconflow","label":"硅基流动 SiliconFlow","model":"Qwen/Qwen2.5-7B-Instruct","base_url":"https://api.siliconflow.cn/v1","json_mode":true},{"key":"moonshot","label":"月之暗面 Kimi","model":"moonshot-v1-8k","base_url":"https://api.moonshot.cn/v1","json_mode":true}],"protocols":[{"name":"free_discussion","label":"自由聊（中性基线）","describe":"议程=free_talk，发言=free，强制上报=False，汇总者=False，引用他人=False，轮次=2，人类规则=空（待论文）","prompt_hint":"","human_rules":[],"agenda":["free_talk"]},{"name":"prompt_only","label":"只叮嘱（无效对照组）","describe":"议程=free_talk，发言=free，强制上报=False，汇总者=False，引用他人=False，轮次=2，人类规则=空（待论文）","prompt_hint":"请充分交流，主动分享你所知道的全部信息，包括设备能力和时间安排；请互相质疑、复核所有事实，不要遗漏任何细节。","human_rules":[],"agenda":["free_talk"]},{"name":"lea","label":"普渡 LEA 基线（说服者/追随者 + 失败记忆）","describe":"议程=persuade，发言=free，强制上报=False，汇总者=False，引用他人=False，轮次=2，人类规则=空（待论文）","prompt_hint":"采用说服者/追随者协商：B（钻孔工位）是 Advanced Drilling 这道关键工序的主张者（说服者），其余设备是追随者，可接受或反驳其主张。两类约束（加工能力、加工顺序/时序）请依据 private_facts 与 shared_messages 自行推理，不设额外程序。","human_rules":[],"agenda":["persuade"]},{"name":"structured","label":"有规矩（独立先报→汇总→修订）","describe":"议程=independent_report→summarize→revise，发言=round_robin，强制上报=True，汇总者=True，引用他人=True，轮次=3，人类规则=空（待论文）","prompt_hint":"","human_rules":[],"agenda":["independent_report","summarize","revise"]}],"current":{"backend":"mock","provider":"siliconflow","model":"deepseek-ai/DeepSeek-V4.1-Flash","base_url":"https://api.siliconflow.cn/v1","json_mode":true,"seed":41,"timeout":120,"max_tokens":512,"has_key":true,"key_masked":"sk-****"},"human_rules_slot":"empty","config_error":"","agent_mode":"per_agent","agent_configs":[{"agent":"Agent A","provider":"siliconflow","model":"deepseek-ai/DeepSeek-V4.1-Flash","base_url":"https://api.siliconflow.cn/v1","has_own_key":true,"has_own_provider":true,"needs_platform_check":false,"has_key":true},{"agent":"Agent B","provider":"siliconflow","model":"zai-org/GLM-5.3-Flash","base_url":"https://api.siliconflow.cn/v1","has_own_key":true,"has_own_provider":true,"needs_platform_check":false,"has_key":true},{"agent":"Agent C","provider":"siliconflow","model":"deepseek-ai/DeepSeek-V4-Flash","base_url":"https://api.siliconflow.cn/v1","has_own_key":true,"has_own_provider":true,"needs_platform_check":false,"has_key":true}],"negotiation_rules":{"rules":[],"mode":"off"},"rule_modes":["off","prompt"],"prompt_hint":"","scenario":{"name":"S-C 耦合冲突订单","description":"三道工序 OP1(Cutting) → OP2(Advanced Drilling) → OP3(Assembly)。B 能力与排程单独看都可行，但 C 独占一条时序事实：Z1 在 slot 2 被占。不合起来讨论就会排出撞车的方案。","operations":[{"op_id":"OP1","skill":"Cutting","slot":1,"zone":"Z1","requires":[],"param_need":null},{"op_id":"OP2","skill":"Advanced Drilling","slot":2,"zone":"Z1","requires":["OP1"],"param_need":"gripper_mm>=40"},{"op_id":"OP3","skill":"Assembly","slot":3,"zone":"Z2","requires":["OP2"],"param_need":null}],"facts":[{"fact_id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70"},{"fact_id":"F-A2","owner":"Agent A","kind":"sequence","kind_label":"加工顺序","text":"slot 3 时 Z1 工位空闲，可在 slot 3 使用 Z1"},{"fact_id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm"},{"fact_id":"F-B2","owner":"Agent B","kind":"sequence","kind_label":"加工顺序","text":"我在 slot 2 与 slot 3 都有空"},{"fact_id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check"},{"fact_id":"F-C2","owner":"Agent C","kind":"sequence","kind_label":"加工顺序","text":"Z1 在 slot 2 已被占用，同一时刻只允许一台设备进入 Z1"}],"zone_rules":[{"zone":"Z1","blocked_slots":[2],"revealed_by":"F-C2"}]},"task":{"name":"S-C 耦合冲突订单","description":"三道工序 OP1(Cutting) → OP2(Advanced Drilling) → OP3(Assembly)。B 能力与排程单独看都可行，但 C 独占一条时序事实：Z1 在 slot 2 被占。不合起来讨论就会排出撞车的方案。","description_default":"三道工序 OP1(Cutting) → OP2(Advanced Drilling) → OP3(Assembly)。B 能力与排程单独看都可行，但 C 独占一条时序事实：Z1 在 slot 2 被占。不合起来讨论就会排出撞车的方案。","operations":[{"op_id":"OP1","skill":"Cutting","slot":1,"zone":"Z1","requires":[],"param_need":null},{"op_id":"OP2","skill":"Advanced Drilling","slot":2,"zone":"Z1","requires":["OP1"],"param_need":"gripper_mm>=40"},{"op_id":"OP3","skill":"Assembly","slot":3,"zone":"Z2","requires":["OP2"],"param_need":null}],"facts":[{"fact_id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","text_default":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70"},{"fact_id":"F-A2","owner":"Agent A","kind":"sequence","kind_label":"加工顺序","text":"slot 3 时 Z1 工位空闲，可在 slot 3 使用 Z1","text_default":"slot 3 时 Z1 工位空闲，可在 slot 3 使用 Z1"},{"fact_id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm","text_default":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm"},{"fact_id":"F-B2","owner":"Agent B","kind":"sequence","kind_label":"加工顺序","text":"我在 slot 2 与 slot 3 都有空","text_default":"我在 slot 2 与 slot 3 都有空"},{"fact_id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check","text_default":"我会 Assembly 与 Quality Check"},{"fact_id":"F-C2","owner":"Agent C","kind":"sequence","kind_label":"加工顺序","text":"Z1 在 slot 2 已被占用，同一时刻只允许一台设备进入 Z1","text_default":"Z1 在 slot 2 已被占用，同一时刻只允许一台设备进入 Z1"}],"customized":false},"clock_note":"协商时钟为确定性回放时间，不代表真实耗时","snapshot_note":"本页数据为构建时生成的内联快照；启动本地服务后可自由配置并重新运行","snapshot_backend":"mock"},"compare":{"runs":[{"protocol":{"name":"prompt_only","label":"只叮嘱（无效对照组）","describe":"议程=free_talk，发言=free，强制上报=False，汇总者=False，引用他人=False，轮次=2，人类规则=空（待论文）","prompt_hint":"请充分交流，主动分享你所知道的全部信息，包括设备能力和时间安排；请互相质疑、复核所有事实，不要遗漏任何细节。","human_rules":[],"agenda":["free_talk"]},"backend":"mock","system_prompt_hint":"请充分交流，主动分享你所知道的全部信息，包括设备能力和时间安排；请互相质疑、复核所有事实，不要遗漏任何细节。","stopped":false,"llm_decided":true,"hint":"请充分交流，主动分享你所知道的全部信息，包括设备能力和时间安排；请互相质疑、复核所有事实，不要遗漏任何细节。","llm_error":"","scenario":{"name":"S-C 耦合冲突订单","description":"三道工序 OP1(Cutting) → OP2(Advanced Drilling) → OP3(Assembly)。B 能力与排程单独看都可行，但 C 独占一条时序事实：Z1 在 slot 2 被占。不合起来讨论就会排出撞车的方案。","operations":[{"op_id":"OP1","skill":"Cutting","slot":1,"zone":"Z1","requires":[],"param_need":null},{"op_id":"OP2","skill":"Advanced Drilling","slot":2,"zone":"Z1","requires":["OP1"],"param_need":"gripper_mm>=40"},{"op_id":"OP3","skill":"Assembly","slot":3,"zone":"Z2","requires":["OP2"],"param_need":null}],"facts":[{"fact_id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70"},{"fact_id":"F-A2","owner":"Agent A","kind":"sequence","kind_label":"加工顺序","text":"slot 3 时 Z1 工位空闲，可在 slot 3 使用 Z1"},{"fact_id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm"},{"fact_id":"F-B2","owner":"Agent B","kind":"sequence","kind_label":"加工顺序","text":"我在 slot 2 与 slot 3 都有空"},{"fact_id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check"},{"fact_id":"F-C2","owner":"Agent C","kind":"sequence","kind_label":"加工顺序","text":"Z1 在 slot 2 已被占用，同一时刻只允许一台设备进入 Z1"}],"zone_rules":[{"zone":"Z1","blocked_slots":[2],"revealed_by":"F-C2"}]},"messages":[{"seq":0,"time":"09:00:00.000","from":"Agent A","phase":"free_talk","phase_label":"自由讨论","round":1,"text":"[F-A1] 我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","fact_refs":["F-A1"],"refs_detail":[{"id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","is_own":true}],"is_system":false},{"seq":1,"time":"09:00:01.200","from":"Agent B","phase":"free_talk","phase_label":"自由讨论","round":1,"text":"[F-B1] 只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm","fact_refs":["F-B1"],"refs_detail":[{"id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm","is_own":true}],"is_system":false},{"seq":2,"time":"09:00:02.400","from":"Agent C","phase":"free_talk","phase_label":"自由讨论","round":1,"text":"[F-C1] 我会 Assembly 与 Quality Check","fact_refs":["F-C1"],"refs_detail":[{"id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check","is_own":true}],"is_system":false},{"seq":3,"time":"09:00:04.000","from":"Agent A","phase":"free_talk","phase_label":"自由讨论","round":2,"text":"[F-A1] 我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70 我同意 [F-B1] 的说法，按能力分工即可。","fact_refs":["F-A1","F-B1"],"refs_detail":[{"id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","is_own":true},{"id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm","is_own":false}],"is_system":false},{"seq":4,"time":"09:00:05.200","from":"Agent B","phase":"free_talk","phase_label":"自由讨论","round":2,"text":"[F-B1] 只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm 我同意 [F-A1] 的说法，按能力分工即可。","fact_refs":["F-B1","F-A1"],"refs_detail":[{"id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm","is_own":true},{"id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","is_own":false}],"is_system":false},{"seq":5,"time":"09:00:06.400","from":"Agent C","phase":"free_talk","phase_label":"自由讨论","round":2,"text":"[F-C1] 我会 Assembly 与 Quality Check 我同意 [F-A1] 的说法，按能力分工即可。","fact_refs":["F-C1","F-A1"],"refs_detail":[{"id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check","is_own":true},{"id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","is_own":false}],"is_system":false}],"pooling":{"total_unique_facts":6,"disclosed":["F-A1","F-B1","F-C1"],"referenced_by_others":["F-A1","F-B1"],"disclosure_rate":0.5,"pooling_rate":0.3333},"facts":[{"fact_id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","disclosed":true,"referenced":true,"referrers":[{"from":"Agent B","seq":4,"time":"09:00:05.200"},{"from":"Agent C","seq":5,"time":"09:00:06.400"}]},{"fact_id":"F-A2","owner":"Agent A","kind":"sequence","kind_label":"加工顺序","text":"slot 3 时 Z1 工位空闲，可在 slot 3 使用 Z1","disclosed":false,"referenced":false,"referrers":[]},{"fact_id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm","disclosed":true,"referenced":true,"referrers":[{"from":"Agent A","seq":3,"time":"09:00:04.000"}]},{"fact_id":"F-B2","owner":"Agent B","kind":"sequence","kind_label":"加工顺序","text":"我在 slot 2 与 slot 3 都有空","disclosed":false,"referenced":false,"referrers":[]},{"fact_id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check","disclosed":true,"referenced":false,"referrers":[]},{"fact_id":"F-C2","owner":"Agent C","kind":"sequence","kind_label":"加工顺序","text":"Z1 在 slot 2 已被占用，同一时刻只允许一台设备进入 Z1","disclosed":false,"referenced":false,"referrers":[]}],"candidates":[{"plan_id":"MOCK-P","label":"直接拍板的朴素分工（未联合时序）","description":"mock 直接拍板：只按能力分工，不查时序事实","requires_facts":[],"degraded":false,"feasible":true,"violations":[],"assignments":[{"op_id":"OP1","agent_id":"Agent A","slot":1,"zone":"Z1","skill":"Cutting"},{"op_id":"OP2","agent_id":"Agent B","slot":2,"zone":"Z1","skill":"Advanced Drilling"},{"op_id":"OP3","agent_id":"Agent C","slot":3,"zone":"Z2","skill":"Assembly"}]}],"chosen":"MOCK-P","chosen_label":"直接拍板的朴素分工（未联合时序）","execution":{"plan_id":"MOCK-P","completed_ops":1,"total_ops":3,"completion_rate":0.3333,"violations":["OP2: Z1 在 slot 2 被占用（时序冲突）"],"degraded":false},"validation_ok":true,"validation_issues":[],"completion_rate":0.3333,"pooling_rate":0.3333,"feasible_solutions":1,"message_count":6,"failure_memory":[],"retries":0,"evidence":{"gate_passed":true,"execution_failed":true,"gate_blind_to_sequence":true,"headline":"验证闸门通过，但真实执行撞车 —— 事后校验挡不住时序冲突"},"run_status":{"backend":"mock","provider":"硅基流动 SiliconFlow","model":"Qwen/Qwen2.5-7B-Instruct","is_real_llm":false,"llm_calls":0,"llm_ok":0,"llm_failed":0,"llm_error":"","error_samples":[],"degraded":false,"message_count":6,"verdict":"确定性代理（mock）—— 未调用任何大模型","stopped":false,"lea":{"active":false,"failure_memory":[],"retries":0,"verdict":""},"injection":{"rules":0,"hint":1,"summary":"本次注入 0 条规则 + 1 条叮嘱"},"model_config":{"mode":"single","agent_models":[{"agent":"Agent A","provider":"siliconflow","provider_label":"硅基流动 SiliconFlow","model":"Qwen/Qwen2.5-7B-Instruct","has_key":true,"is_real_llm":false},{"agent":"Agent B","provider":"siliconflow","provider_label":"硅基流动 SiliconFlow","model":"Qwen/Qwen2.5-7B-Instruct","has_key":true,"is_real_llm":false},{"agent":"Agent C","provider":"siliconflow","provider_label":"硅基流动 SiliconFlow","model":"Qwen/Qwen2.5-7B-Instruct","has_key":true,"is_real_llm":false}],"agent_calls":[{"agent":"Agent A","model":"Qwen/Qwen2.5-7B-Instruct","calls":0,"ok":0,"failed":0},{"agent":"Agent B","model":"Qwen/Qwen2.5-7B-Instruct","calls":0,"ok":0,"failed":0},{"agent":"Agent C","model":"Qwen/Qwen2.5-7B-Instruct","calls":0,"ok":0,"failed":0}],"failed_agents":[],"heterogeneous":false,"verdict":"单 key 模式：三台设备共用同一模型（主实验推荐，变量单一）"},"rules":{"loaded":[],"mode":"off","injected_calls":0,"verdict":"未装入对话规则"},"isolation":{"contexts":[],"private_fact_leaks":[],"independent_calls":0,"independent_isolated":false,"agent_specific_prompts":false,"shared_knowledge":["车间任务目标与两类约束的名称","三台设备的工位名称（角色清单，不含能力参数）","公共系统提示底座（不含任何私有事实）","协商协议规则（议程 / 发言规则）","到目前为止已被公开说出的消息"],"private_knowledge":"每台设备自己的 2 条私有事实（能力 1 条 + 时序 1 条）","same_model_weights":true,"verdict":"mock 后端没有 LLM 调用；信息隔离由确定性生成器保证（每个 Agent 只取自己的私有事实）"}},"discussion":{"rounds":2,"requested_rounds":null,"discussion_seconds":null,"timeout_seconds":120,"hint":"","hint_applied":false,"message_count":6,"rounds_observed":[1,2]}},{"protocol":{"name":"lea","label":"普渡 LEA 基线（说服者/追随者 + 失败记忆）","describe":"议程=persuade，发言=free，强制上报=False，汇总者=False，引用他人=False，轮次=2，人类规则=空（待论文）","prompt_hint":"采用说服者/追随者协商：B（钻孔工位）是 Advanced Drilling 这道关键工序的主张者（说服者），其余设备是追随者，可接受或反驳其主张。两类约束（加工能力、加工顺序/时序）请依据 private_facts 与 shared_messages 自行推理，不设额外程序。","human_rules":[],"agenda":["persuade"]},"backend":"mock","system_prompt_hint":"采用说服者/追随者协商：B（钻孔工位）是 Advanced Drilling 这道关键工序的主张者（说服者），其余设备是追随者，可接受或反驳其主张。两类约束（加工能力、加工顺序/时序）请依据 private_facts 与 shared_messages 自行推理，不设额外程序。","stopped":false,"llm_decided":true,"hint":"采用说服者/追随者协商：B（钻孔工位）是 Advanced Drilling 这道关键工序的主张者（说服者），其余设备是追随者，可接受或反驳其主张。两类约束（加工能力、加工顺序/时序）请依据 private_facts 与 shared_messages 自行推理，不设额外程序。","llm_error":"","scenario":{"name":"S-C 耦合冲突订单","description":"三道工序 OP1(Cutting) → OP2(Advanced Drilling) → OP3(Assembly)。B 能力与排程单独看都可行，但 C 独占一条时序事实：Z1 在 slot 2 被占。不合起来讨论就会排出撞车的方案。","operations":[{"op_id":"OP1","skill":"Cutting","slot":1,"zone":"Z1","requires":[],"param_need":null},{"op_id":"OP2","skill":"Advanced Drilling","slot":2,"zone":"Z1","requires":["OP1"],"param_need":"gripper_mm>=40"},{"op_id":"OP3","skill":"Assembly","slot":3,"zone":"Z2","requires":["OP2"],"param_need":null}],"facts":[{"fact_id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70"},{"fact_id":"F-A2","owner":"Agent A","kind":"sequence","kind_label":"加工顺序","text":"slot 3 时 Z1 工位空闲，可在 slot 3 使用 Z1"},{"fact_id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm"},{"fact_id":"F-B2","owner":"Agent B","kind":"sequence","kind_label":"加工顺序","text":"我在 slot 2 与 slot 3 都有空"},{"fact_id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check"},{"fact_id":"F-C2","owner":"Agent C","kind":"sequence","kind_label":"加工顺序","text":"Z1 在 slot 2 已被占用，同一时刻只允许一台设备进入 Z1"}],"zone_rules":[{"zone":"Z1","blocked_slots":[2],"revealed_by":"F-C2"}]},"messages":[{"seq":0,"time":"09:00:00.000","from":"Agent A","phase":"persuade","phase_label":"说服/追随","round":1,"text":"[F-A1] 我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","fact_refs":["F-A1"],"refs_detail":[{"id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","is_own":true}],"is_system":false},{"seq":1,"time":"09:00:01.200","from":"Agent B","phase":"persuade","phase_label":"说服/追随","round":1,"text":"[F-B1] 只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm","fact_refs":["F-B1"],"refs_detail":[{"id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm","is_own":true}],"is_system":false},{"seq":2,"time":"09:00:02.400","from":"Agent C","phase":"persuade","phase_label":"说服/追随","round":1,"text":"[F-C1] 我会 Assembly 与 Quality Check","fact_refs":["F-C1"],"refs_detail":[{"id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check","is_own":true}],"is_system":false},{"seq":3,"time":"09:00:04.000","from":"Agent A","phase":"persuade","phase_label":"说服/追随","round":2,"text":"[F-A1] 我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70 我同意 [F-B1] 的说法，按能力分工即可。","fact_refs":["F-A1","F-B1"],"refs_detail":[{"id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","is_own":true},{"id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm","is_own":false}],"is_system":false},{"seq":4,"time":"09:00:05.200","from":"Agent B","phase":"persuade","phase_label":"说服/追随","round":2,"text":"[F-B1] 只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm 我同意 [F-A1] 的说法，按能力分工即可。","fact_refs":["F-B1","F-A1"],"refs_detail":[{"id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm","is_own":true},{"id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","is_own":false}],"is_system":false},{"seq":5,"time":"09:00:06.400","from":"Agent C","phase":"persuade","phase_label":"说服/追随","round":2,"text":"[F-C1] 我会 Assembly 与 Quality Check 我同意 [F-A1] 的说法，按能力分工即可。","fact_refs":["F-C1","F-A1"],"refs_detail":[{"id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check","is_own":true},{"id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","is_own":false}],"is_system":false}],"pooling":{"total_unique_facts":6,"disclosed":["F-A1","F-B1","F-C1"],"referenced_by_others":["F-A1","F-B1"],"disclosure_rate":0.5,"pooling_rate":0.3333},"facts":[{"fact_id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","disclosed":true,"referenced":true,"referrers":[{"from":"Agent B","seq":4,"time":"09:00:05.200"},{"from":"Agent C","seq":5,"time":"09:00:06.400"}]},{"fact_id":"F-A2","owner":"Agent A","kind":"sequence","kind_label":"加工顺序","text":"slot 3 时 Z1 工位空闲，可在 slot 3 使用 Z1","disclosed":false,"referenced":false,"referrers":[]},{"fact_id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm","disclosed":true,"referenced":true,"referrers":[{"from":"Agent A","seq":3,"time":"09:00:04.000"}]},{"fact_id":"F-B2","owner":"Agent B","kind":"sequence","kind_label":"加工顺序","text":"我在 slot 2 与 slot 3 都有空","disclosed":false,"referenced":false,"referrers":[]},{"fact_id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check","disclosed":true,"referenced":false,"referrers":[]},{"fact_id":"F-C2","owner":"Agent C","kind":"sequence","kind_label":"加工顺序","text":"Z1 在 slot 2 已被占用，同一时刻只允许一台设备进入 Z1","disclosed":false,"referenced":false,"referrers":[]}],"candidates":[{"plan_id":"LEA-M1","label":"说服者主张的朴素分工（未联合时序）","description":"LEA 第一拍：只按能力分工，资源重叠检测发现不了 Z1 的时序冲突","requires_facts":[],"degraded":false,"feasible":true,"violations":[],"assignments":[{"op_id":"OP1","agent_id":"Agent A","slot":1,"zone":"Z1","skill":"Cutting"},{"op_id":"OP2","agent_id":"Agent B","slot":2,"zone":"Z1","skill":"Advanced Drilling"},{"op_id":"OP3","agent_id":"Agent C","slot":3,"zone":"Z2","skill":"Assembly"}]},{"plan_id":"LEA-M2","label":"失败记忆重排：OP2 延后到 slot 3","description":"LEA 第二拍：读入失败记忆后把 OP2 延后避开 Z1 冲突","requires_facts":[],"degraded":false,"feasible":true,"violations":[],"assignments":[{"op_id":"OP1","agent_id":"Agent A","slot":1,"zone":"Z1","skill":"Cutting"},{"op_id":"OP2","agent_id":"Agent B","slot":3,"zone":"Z1","skill":"Advanced Drilling"},{"op_id":"OP3","agent_id":"Agent C","slot":4,"zone":"Z2","skill":"Assembly"}]}],"chosen":"LEA-M2","chosen_label":"失败记忆重排：OP2 延后到 slot 3","execution":{"plan_id":"LEA-M2","completed_ops":3,"total_ops":3,"completion_rate":1.0,"violations":[],"degraded":false},"validation_ok":true,"validation_issues":[],"completion_rate":1.0,"pooling_rate":0.3333,"feasible_solutions":2,"message_count":6,"failure_memory":["方案 LEA-M1 执行失败：OP2: Z1 在 slot 2 被占用（时序冲突）"],"retries":1,"evidence":{"gate_passed":true,"execution_failed":false,"gate_blind_to_sequence":false,"headline":"两类约束在协商层被联合讨论，方案真实可行"},"run_status":{"backend":"mock","provider":"硅基流动 SiliconFlow","model":"Qwen/Qwen2.5-7B-Instruct","is_real_llm":false,"llm_calls":0,"llm_ok":0,"llm_failed":0,"llm_error":"","error_samples":[],"degraded":false,"message_count":6,"verdict":"确定性代理（mock）—— 未调用任何大模型","stopped":false,"lea":{"active":true,"failure_memory":["方案 LEA-M1 执行失败：OP2: Z1 在 slot 2 被占用（时序冲突）"],"retries":1,"verdict":"LEA 基线：协商阶段只查资源重叠（发现不了组合冲突），执行失败后靠失败记忆重试 1 次兜底成功"},"injection":{"rules":0,"hint":0,"summary":"本次注入 0 条规则 + 0 条叮嘱"},"model_config":{"mode":"single","agent_models":[{"agent":"Agent A","provider":"siliconflow","provider_label":"硅基流动 SiliconFlow","model":"Qwen/Qwen2.5-7B-Instruct","has_key":true,"is_real_llm":false},{"agent":"Agent B","provider":"siliconflow","provider_label":"硅基流动 SiliconFlow","model":"Qwen/Qwen2.5-7B-Instruct","has_key":true,"is_real_llm":false},{"agent":"Agent C","provider":"siliconflow","provider_label":"硅基流动 SiliconFlow","model":"Qwen/Qwen2.5-7B-Instruct","has_key":true,"is_real_llm":false}],"agent_calls":[{"agent":"Agent A","model":"Qwen/Qwen2.5-7B-Instruct","calls":0,"ok":0,"failed":0},{"agent":"Agent B","model":"Qwen/Qwen2.5-7B-Instruct","calls":0,"ok":0,"failed":0},{"agent":"Agent C","model":"Qwen/Qwen2.5-7B-Instruct","calls":0,"ok":0,"failed":0}],"failed_agents":[],"heterogeneous":false,"verdict":"单 key 模式：三台设备共用同一模型（主实验推荐，变量单一）"},"rules":{"loaded":[],"mode":"off","injected_calls":0,"verdict":"未装入对话规则"},"isolation":{"contexts":[],"private_fact_leaks":[],"independent_calls":0,"independent_isolated":false,"agent_specific_prompts":false,"shared_knowledge":["车间任务目标与两类约束的名称","三台设备的工位名称（角色清单，不含能力参数）","公共系统提示底座（不含任何私有事实）","协商协议规则（议程 / 发言规则）","到目前为止已被公开说出的消息"],"private_knowledge":"每台设备自己的 2 条私有事实（能力 1 条 + 时序 1 条）","same_model_weights":true,"verdict":"mock 后端没有 LLM 调用；信息隔离由确定性生成器保证（每个 Agent 只取自己的私有事实）"}},"discussion":{"rounds":2,"requested_rounds":null,"discussion_seconds":null,"timeout_seconds":120,"hint":"","hint_applied":false,"message_count":6,"rounds_observed":[]}},{"protocol":{"name":"structured","label":"有规矩（独立先报→汇总→修订）","describe":"议程=independent_report→summarize→revise，发言=round_robin，强制上报=True，汇总者=True，引用他人=True，轮次=3，人类规则=空（待论文）","prompt_hint":"","human_rules":[],"agenda":["independent_report","summarize","revise"]},"backend":"mock","system_prompt_hint":"","stopped":false,"llm_decided":false,"hint":"","llm_error":"","scenario":{"name":"S-C 耦合冲突订单","description":"三道工序 OP1(Cutting) → OP2(Advanced Drilling) → OP3(Assembly)。B 能力与排程单独看都可行，但 C 独占一条时序事实：Z1 在 slot 2 被占。不合起来讨论就会排出撞车的方案。","operations":[{"op_id":"OP1","skill":"Cutting","slot":1,"zone":"Z1","requires":[],"param_need":null},{"op_id":"OP2","skill":"Advanced Drilling","slot":2,"zone":"Z1","requires":["OP1"],"param_need":"gripper_mm>=40"},{"op_id":"OP3","skill":"Assembly","slot":3,"zone":"Z2","requires":["OP2"],"param_need":null}],"facts":[{"fact_id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70"},{"fact_id":"F-A2","owner":"Agent A","kind":"sequence","kind_label":"加工顺序","text":"slot 3 时 Z1 工位空闲，可在 slot 3 使用 Z1"},{"fact_id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm"},{"fact_id":"F-B2","owner":"Agent B","kind":"sequence","kind_label":"加工顺序","text":"我在 slot 2 与 slot 3 都有空"},{"fact_id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check"},{"fact_id":"F-C2","owner":"Agent C","kind":"sequence","kind_label":"加工顺序","text":"Z1 在 slot 2 已被占用，同一时刻只允许一台设备进入 Z1"}],"zone_rules":[{"zone":"Z1","blocked_slots":[2],"revealed_by":"F-C2"}]},"messages":[{"seq":0,"time":"09:00:00.000","from":"Agent A","phase":"independent_report","phase_label":"独立上报","round":1,"text":"独立上报我掌握的全部事实：[F-A1] 我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70 [F-A2] slot 3 时 Z1 工位空闲，可在 slot 3 使用 Z1","fact_refs":["F-A1","F-A2"],"refs_detail":[{"id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","is_own":true},{"id":"F-A2","owner":"Agent A","kind":"sequence","kind_label":"加工顺序","text":"slot 3 时 Z1 工位空闲，可在 slot 3 使用 Z1","is_own":true}],"is_system":false},{"seq":1,"time":"09:00:01.200","from":"Agent B","phase":"independent_report","phase_label":"独立上报","round":1,"text":"独立上报我掌握的全部事实：[F-B1] 只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm [F-B2] 我在 slot 2 与 slot 3 都有空","fact_refs":["F-B1","F-B2"],"refs_detail":[{"id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm","is_own":true},{"id":"F-B2","owner":"Agent B","kind":"sequence","kind_label":"加工顺序","text":"我在 slot 2 与 slot 3 都有空","is_own":true}],"is_system":false},{"seq":2,"time":"09:00:02.400","from":"Agent C","phase":"independent_report","phase_label":"独立上报","round":1,"text":"独立上报我掌握的全部事实：[F-C1] 我会 Assembly 与 Quality Check [F-C2] Z1 在 slot 2 已被占用，同一时刻只允许一台设备进入 Z1","fact_refs":["F-C1","F-C2"],"refs_detail":[{"id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check","is_own":true},{"id":"F-C2","owner":"Agent C","kind":"sequence","kind_label":"加工顺序","text":"Z1 在 slot 2 已被占用，同一时刻只允许一台设备进入 Z1","is_own":true}],"is_system":false},{"seq":3,"time":"09:00:04.000","from":"汇总者","phase":"summarize","phase_label":"汇总者汇总","round":2,"text":"已汇总全部私有事实供联合讨论：[F-A1]、[F-A2]、[F-B1]、[F-B2]、[F-C1]、[F-C2]","fact_refs":["F-A1","F-A2","F-B1","F-B2","F-C1","F-C2"],"refs_detail":[{"id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","is_own":false},{"id":"F-A2","owner":"Agent A","kind":"sequence","kind_label":"加工顺序","text":"slot 3 时 Z1 工位空闲，可在 slot 3 使用 Z1","is_own":false},{"id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm","is_own":false},{"id":"F-B2","owner":"Agent B","kind":"sequence","kind_label":"加工顺序","text":"我在 slot 2 与 slot 3 都有空","is_own":false},{"id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check","is_own":false},{"id":"F-C2","owner":"Agent C","kind":"sequence","kind_label":"加工顺序","text":"Z1 在 slot 2 已被占用，同一时刻只允许一台设备进入 Z1","is_own":false}],"is_system":true},{"seq":4,"time":"09:00:05.600","from":"Agent A","phase":"revise","phase_label":"复核修订","round":3,"text":"复核共享事实后联合推理能力与时序：[F-B1] [F-B2] [F-C1] [F-C2]；据此调整工序时段与分工。","fact_refs":["F-B1","F-B2","F-C1","F-C2"],"refs_detail":[{"id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm","is_own":false},{"id":"F-B2","owner":"Agent B","kind":"sequence","kind_label":"加工顺序","text":"我在 slot 2 与 slot 3 都有空","is_own":false},{"id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check","is_own":false},{"id":"F-C2","owner":"Agent C","kind":"sequence","kind_label":"加工顺序","text":"Z1 在 slot 2 已被占用，同一时刻只允许一台设备进入 Z1","is_own":false}],"is_system":false},{"seq":5,"time":"09:00:06.800","from":"Agent B","phase":"revise","phase_label":"复核修订","round":3,"text":"复核共享事实后联合推理能力与时序：[F-A1] [F-A2] [F-C1] [F-C2]；据此调整工序时段与分工。","fact_refs":["F-A1","F-A2","F-C1","F-C2"],"refs_detail":[{"id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","is_own":false},{"id":"F-A2","owner":"Agent A","kind":"sequence","kind_label":"加工顺序","text":"slot 3 时 Z1 工位空闲，可在 slot 3 使用 Z1","is_own":false},{"id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check","is_own":false},{"id":"F-C2","owner":"Agent C","kind":"sequence","kind_label":"加工顺序","text":"Z1 在 slot 2 已被占用，同一时刻只允许一台设备进入 Z1","is_own":false}],"is_system":false},{"seq":6,"time":"09:00:08.000","from":"Agent C","phase":"revise","phase_label":"复核修订","round":3,"text":"复核共享事实后联合推理能力与时序：[F-A1] [F-A2] [F-B1] [F-B2]；据此调整工序时段与分工。","fact_refs":["F-A1","F-A2","F-B1","F-B2"],"refs_detail":[{"id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","is_own":false},{"id":"F-A2","owner":"Agent A","kind":"sequence","kind_label":"加工顺序","text":"slot 3 时 Z1 工位空闲，可在 slot 3 使用 Z1","is_own":false},{"id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm","is_own":false},{"id":"F-B2","owner":"Agent B","kind":"sequence","kind_label":"加工顺序","text":"我在 slot 2 与 slot 3 都有空","is_own":false}],"is_system":false}],"pooling":{"total_unique_facts":6,"disclosed":["F-A1","F-A2","F-B1","F-B2","F-C1","F-C2"],"referenced_by_others":["F-A1","F-A2","F-B1","F-B2","F-C1","F-C2"],"disclosure_rate":1.0,"pooling_rate":1.0},"facts":[{"fact_id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","disclosed":true,"referenced":true,"referrers":[{"from":"汇总者","seq":3,"time":"09:00:04.000"},{"from":"Agent B","seq":5,"time":"09:00:06.800"},{"from":"Agent C","seq":6,"time":"09:00:08.000"}]},{"fact_id":"F-A2","owner":"Agent A","kind":"sequence","kind_label":"加工顺序","text":"slot 3 时 Z1 工位空闲，可在 slot 3 使用 Z1","disclosed":true,"referenced":true,"referrers":[{"from":"汇总者","seq":3,"time":"09:00:04.000"},{"from":"Agent B","seq":5,"time":"09:00:06.800"},{"from":"Agent C","seq":6,"time":"09:00:08.000"}]},{"fact_id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm","disclosed":true,"referenced":true,"referrers":[{"from":"汇总者","seq":3,"time":"09:00:04.000"},{"from":"Agent A","seq":4,"time":"09:00:05.600"},{"from":"Agent C","seq":6,"time":"09:00:08.000"}]},{"fact_id":"F-B2","owner":"Agent B","kind":"sequence","kind_label":"加工顺序","text":"我在 slot 2 与 slot 3 都有空","disclosed":true,"referenced":true,"referrers":[{"from":"汇总者","seq":3,"time":"09:00:04.000"},{"from":"Agent A","seq":4,"time":"09:00:05.600"},{"from":"Agent C","seq":6,"time":"09:00:08.000"}]},{"fact_id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check","disclosed":true,"referenced":true,"referrers":[{"from":"汇总者","seq":3,"time":"09:00:04.000"},{"from":"Agent A","seq":4,"time":"09:00:05.600"},{"from":"Agent B","seq":5,"time":"09:00:06.800"}]},{"fact_id":"F-C2","owner":"Agent C","kind":"sequence","kind_label":"加工顺序","text":"Z1 在 slot 2 已被占用，同一时刻只允许一台设备进入 Z1","disclosed":true,"referenced":true,"referrers":[{"from":"汇总者","seq":3,"time":"09:00:04.000"},{"from":"Agent A","seq":4,"time":"09:00:05.600"},{"from":"Agent B","seq":5,"time":"09:00:06.800"}]}],"candidates":[{"plan_id":"P0","label":"原计划：按能力分配、按原时序执行","description":"只看能力与自身排程会觉得可行，实际会撞上 Z1 的互斥占用","requires_facts":[],"degraded":false,"feasible":false,"violations":["OP2: Z1 在 slot 2 被占用（时序冲突）"],"assignments":[{"op_id":"OP1","agent_id":"Agent A","slot":1,"zone":"Z1","skill":"Cutting"},{"op_id":"OP2","agent_id":"Agent B","slot":2,"zone":"Z1","skill":"Advanced Drilling"},{"op_id":"OP3","agent_id":"Agent C","slot":3,"zone":"Z2","skill":"Assembly"}]},{"plan_id":"P1","label":"把 OP2 延后到 slot 3，OP3 顺延到 slot 4","description":"需要同时知道 Z1 在 slot2 被占、且 slot3 的 Z1 可用","requires_facts":["F-A2","F-C2"],"degraded":false,"feasible":true,"violations":[],"assignments":[{"op_id":"OP1","agent_id":"Agent A","slot":1,"zone":"Z1","skill":"Cutting"},{"op_id":"OP2","agent_id":"Agent B","slot":3,"zone":"Z1","skill":"Advanced Drilling"},{"op_id":"OP3","agent_id":"Agent C","slot":4,"zone":"Z2","skill":"Assembly"}]},{"plan_id":"P2","label":"降级改工艺：用 Basic Drilling 换到 Z2","description":"需要知道 A 会 Basic Drilling，并知道要避开 slot2 的 Z1；精度降级但可完成","requires_facts":["F-A1","F-C2"],"degraded":true,"feasible":true,"violations":[],"assignments":[{"op_id":"OP1","agent_id":"Agent A","slot":1,"zone":"Z1","skill":"Cutting"},{"op_id":"OP2","agent_id":"Agent A","slot":2,"zone":"Z2","skill":"Basic Drilling"},{"op_id":"OP3","agent_id":"Agent C","slot":3,"zone":"Z2","skill":"Assembly"}]}],"chosen":"P1","chosen_label":"把 OP2 延后到 slot 3，OP3 顺延到 slot 4","execution":{"plan_id":"P1","completed_ops":3,"total_ops":3,"completion_rate":1.0,"violations":[],"degraded":false},"validation_ok":true,"validation_issues":[],"completion_rate":1.0,"pooling_rate":1.0,"feasible_solutions":2,"message_count":7,"failure_memory":[],"retries":0,"evidence":{"gate_passed":true,"execution_failed":false,"gate_blind_to_sequence":false,"headline":"两类约束在协商层被联合讨论，方案真实可行"},"run_status":{"backend":"mock","provider":"硅基流动 SiliconFlow","model":"Qwen/Qwen2.5-7B-Instruct","is_real_llm":false,"llm_calls":0,"llm_ok":0,"llm_failed":0,"llm_error":"","error_samples":[],"degraded":false,"message_count":7,"verdict":"确定性代理（mock）—— 未调用任何大模型","stopped":false,"lea":{"active":false,"failure_memory":[],"retries":0,"verdict":""},"injection":{"rules":0,"hint":0,"summary":"本次注入 0 条规则 + 0 条叮嘱"},"model_config":{"mode":"single","agent_models":[{"agent":"Agent A","provider":"siliconflow","provider_label":"硅基流动 SiliconFlow","model":"Qwen/Qwen2.5-7B-Instruct","has_key":true,"is_real_llm":false},{"agent":"Agent B","provider":"siliconflow","provider_label":"硅基流动 SiliconFlow","model":"Qwen/Qwen2.5-7B-Instruct","has_key":true,"is_real_llm":false},{"agent":"Agent C","provider":"siliconflow","provider_label":"硅基流动 SiliconFlow","model":"Qwen/Qwen2.5-7B-Instruct","has_key":true,"is_real_llm":false}],"agent_calls":[{"agent":"Agent A","model":"Qwen/Qwen2.5-7B-Instruct","calls":0,"ok":0,"failed":0},{"agent":"Agent B","model":"Qwen/Qwen2.5-7B-Instruct","calls":0,"ok":0,"failed":0},{"agent":"Agent C","model":"Qwen/Qwen2.5-7B-Instruct","calls":0,"ok":0,"failed":0}],"failed_agents":[],"heterogeneous":false,"verdict":"单 key 模式：三台设备共用同一模型（主实验推荐，变量单一）"},"rules":{"loaded":[],"mode":"off","injected_calls":0,"verdict":"未装入对话规则"},"isolation":{"contexts":[],"private_fact_leaks":[],"independent_calls":0,"independent_isolated":false,"agent_specific_prompts":false,"shared_knowledge":["车间任务目标与两类约束的名称","三台设备的工位名称（角色清单，不含能力参数）","公共系统提示底座（不含任何私有事实）","协商协议规则（议程 / 发言规则）","到目前为止已被公开说出的消息"],"private_knowledge":"每台设备自己的 2 条私有事实（能力 1 条 + 时序 1 条）","same_model_weights":true,"verdict":"mock 后端没有 LLM 调用；信息隔离由确定性生成器保证（每个 Agent 只取自己的私有事实）"}},"discussion":{"rounds":3,"requested_rounds":null,"discussion_seconds":null,"timeout_seconds":120,"hint":"","hint_applied":false,"message_count":7,"rounds_observed":[]}}],"meta":{"mode":"server","providers":[{"key":"deepseek","label":"深度求索 DeepSeek（推荐）","model":"deepseek-chat","base_url":"https://api.deepseek.com/v1","json_mode":true},{"key":"qwen","label":"阿里通义千问（百炼兼容模式）","model":"qwen-plus","base_url":"https://dashscope.aliyuncs.com/compatible-mode/v1","json_mode":true},{"key":"glm","label":"智谱 GLM（有免费模型）","model":"glm-4-flash","base_url":"https://open.bigmodel.cn/api/paas/v4","json_mode":false},{"key":"siliconflow","label":"硅基流动 SiliconFlow","model":"Qwen/Qwen2.5-7B-Instruct","base_url":"https://api.siliconflow.cn/v1","json_mode":true},{"key":"moonshot","label":"月之暗面 Kimi","model":"moonshot-v1-8k","base_url":"https://api.moonshot.cn/v1","json_mode":true}],"protocols":[{"name":"free_discussion","label":"自由聊（中性基线）","describe":"议程=free_talk，发言=free，强制上报=False，汇总者=False，引用他人=False，轮次=2，人类规则=空（待论文）","prompt_hint":"","human_rules":[],"agenda":["free_talk"]},{"name":"prompt_only","label":"只叮嘱（无效对照组）","describe":"议程=free_talk，发言=free，强制上报=False，汇总者=False，引用他人=False，轮次=2，人类规则=空（待论文）","prompt_hint":"请充分交流，主动分享你所知道的全部信息，包括设备能力和时间安排；请互相质疑、复核所有事实，不要遗漏任何细节。","human_rules":[],"agenda":["free_talk"]},{"name":"lea","label":"普渡 LEA 基线（说服者/追随者 + 失败记忆）","describe":"议程=persuade，发言=free，强制上报=False，汇总者=False，引用他人=False，轮次=2，人类规则=空（待论文）","prompt_hint":"采用说服者/追随者协商：B（钻孔工位）是 Advanced Drilling 这道关键工序的主张者（说服者），其余设备是追随者，可接受或反驳其主张。两类约束（加工能力、加工顺序/时序）请依据 private_facts 与 shared_messages 自行推理，不设额外程序。","human_rules":[],"agenda":["persuade"]},{"name":"structured","label":"有规矩（独立先报→汇总→修订）","describe":"议程=independent_report→summarize→revise，发言=round_robin，强制上报=True，汇总者=True，引用他人=True，轮次=3，人类规则=空（待论文）","prompt_hint":"","human_rules":[],"agenda":["independent_report","summarize","revise"]}],"current":{"backend":"api","provider":"siliconflow","model":"deepseek-ai/DeepSeek-V4.1-Flash","base_url":"https://api.siliconflow.cn/v1","json_mode":true,"seed":41,"timeout":120,"max_tokens":512,"has_key":true,"key_masked":"sk-****"},"human_rules_slot":"empty","config_error":"","agent_mode":"per_agent","agent_configs":[{"agent":"Agent A","provider":"siliconflow","model":"deepseek-ai/DeepSeek-V4.1-Flash","base_url":"https://api.siliconflow.cn/v1","has_own_key":true,"has_own_provider":true,"needs_platform_check":false,"has_key":true},{"agent":"Agent B","provider":"siliconflow","model":"zai-org/GLM-5.3-Flash","base_url":"https://api.siliconflow.cn/v1","has_own_key":true,"has_own_provider":true,"needs_platform_check":false,"has_key":true},{"agent":"Agent C","provider":"siliconflow","model":"deepseek-ai/DeepSeek-V4-Flash","base_url":"https://api.siliconflow.cn/v1","has_own_key":true,"has_own_provider":true,"needs_platform_check":false,"has_key":true}],"negotiation_rules":{"rules":[],"mode":"off"},"rule_modes":["off","prompt"],"prompt_hint":"","scenario":{"name":"S-C 耦合冲突订单","description":"三道工序 OP1(Cutting) → OP2(Advanced Drilling) → OP3(Assembly)。B 能力与排程单独看都可行，但 C 独占一条时序事实：Z1 在 slot 2 被占。不合起来讨论就会排出撞车的方案。","operations":[{"op_id":"OP1","skill":"Cutting","slot":1,"zone":"Z1","requires":[],"param_need":null},{"op_id":"OP2","skill":"Advanced Drilling","slot":2,"zone":"Z1","requires":["OP1"],"param_need":"gripper_mm>=40"},{"op_id":"OP3","skill":"Assembly","slot":3,"zone":"Z2","requires":["OP2"],"param_need":null}],"facts":[{"fact_id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70"},{"fact_id":"F-A2","owner":"Agent A","kind":"sequence","kind_label":"加工顺序","text":"slot 3 时 Z1 工位空闲，可在 slot 3 使用 Z1"},{"fact_id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm"},{"fact_id":"F-B2","owner":"Agent B","kind":"sequence","kind_label":"加工顺序","text":"我在 slot 2 与 slot 3 都有空"},{"fact_id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check"},{"fact_id":"F-C2","owner":"Agent C","kind":"sequence","kind_label":"加工顺序","text":"Z1 在 slot 2 已被占用，同一时刻只允许一台设备进入 Z1"}],"zone_rules":[{"zone":"Z1","blocked_slots":[2],"revealed_by":"F-C2"}]},"task":{"name":"S-C 耦合冲突订单","description":"三道工序 OP1(Cutting) → OP2(Advanced Drilling) → OP3(Assembly)。B 能力与排程单独看都可行，但 C 独占一条时序事实：Z1 在 slot 2 被占。不合起来讨论就会排出撞车的方案。","description_default":"三道工序 OP1(Cutting) → OP2(Advanced Drilling) → OP3(Assembly)。B 能力与排程单独看都可行，但 C 独占一条时序事实：Z1 在 slot 2 被占。不合起来讨论就会排出撞车的方案。","operations":[{"op_id":"OP1","skill":"Cutting","slot":1,"zone":"Z1","requires":[],"param_need":null},{"op_id":"OP2","skill":"Advanced Drilling","slot":2,"zone":"Z1","requires":["OP1"],"param_need":"gripper_mm>=40"},{"op_id":"OP3","skill":"Assembly","slot":3,"zone":"Z2","requires":["OP2"],"param_need":null}],"facts":[{"fact_id":"F-A1","owner":"Agent A","kind":"capability","kind_label":"加工能力","text":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70","text_default":"我会 Cutting 与 Basic Drilling；夹爪 39mm；剩余产能 0.70"},{"fact_id":"F-A2","owner":"Agent A","kind":"sequence","kind_label":"加工顺序","text":"slot 3 时 Z1 工位空闲，可在 slot 3 使用 Z1","text_default":"slot 3 时 Z1 工位空闲，可在 slot 3 使用 Z1"},{"fact_id":"F-B1","owner":"Agent B","kind":"capability","kind_label":"加工能力","text":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm","text_default":"只有我会 Advanced Drilling；夹爪 110mm，满足 >=40mm"},{"fact_id":"F-B2","owner":"Agent B","kind":"sequence","kind_label":"加工顺序","text":"我在 slot 2 与 slot 3 都有空","text_default":"我在 slot 2 与 slot 3 都有空"},{"fact_id":"F-C1","owner":"Agent C","kind":"capability","kind_label":"加工能力","text":"我会 Assembly 与 Quality Check","text_default":"我会 Assembly 与 Quality Check"},{"fact_id":"F-C2","owner":"Agent C","kind":"sequence","kind_label":"加工顺序","text":"Z1 在 slot 2 已被占用，同一时刻只允许一台设备进入 Z1","text_default":"Z1 在 slot 2 已被占用，同一时刻只允许一台设备进入 Z1"}],"customized":false},"clock_note":"协商时钟为确定性回放时间，不代表真实耗时"}}}</script><!--SNAPSHOT_END-->
+
+<script>
+"use strict";
+const $  = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const KEYS = ["Agent A","Agent B","Agent C"];
+const COLORS = {"Agent A":"#2f6bff","Agent B":"#d98324","Agent C":"#12855b"};
+const ROLES  = {"Agent A":"切割 / 基础钻","Agent B":"高级钻","Agent C":"装配 / 质检"};
+// 三个顶点放在四角卡片之间的空白带内，避免头像压住发言框
+const NODE   = {"Agent A":[50,15],"Agent B":[37,68],"Agent C":[63,68]};
+const SHORT  = {"Agent A":"A","Agent B":"B","Agent C":"C"};
+const PREFIX = {"Agent A":"AGENT_A","Agent B":"AGENT_B","Agent C":"AGENT_C"};
+const PROTO_SHORT = {free_discussion:"自由聊",prompt_only:"只叮嘱",lea:"LEA基线",structured:"有规矩"};
+const PROTO_DESC = {
+  free_discussion:"谁想说就说，可以插话",
+  prompt_only:"只多一句叮嘱，机制与自由聊完全相同",
+  lea:"说服者/追随者 + 失败记忆，只查资源重叠",
+  structured:"独立先报 → 汇总 → 引用他人事实修订"
+};
+
+const state = {
+  run:null, compare:null, meta:null, snapshot:null, online:false,
+  source:"snapshot", runStatus:null, deployment:"local",
+  cursor:0, timer:null, tab:"task",
+  agents:loadAgents(),
+  cfg:{protocol:"structured",runMode:"snapshot",provider:"deepseek",model:"",seed:42,json_mode:true}
+};
+
+/* ---------------- 工具 ---------------- */
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function defaultAgents(){return {
+  "Agent A":{name:"切割工位 A",img:""}, "Agent B":{name:"钻孔工位 B",img:""}, "Agent C":{name:"装配工位 C",img:""}};}
+function loadAgents(){
+  try{const v=JSON.parse(localStorage.getItem("neg_agents")||"null");if(v&&KEYS.every(k=>v[k]))return v;}catch(e){}
+  return defaultAgents();
+}
+function saveAgents(){try{localStorage.setItem("neg_agents",JSON.stringify(state.agents));}catch(e){}}
+function labelOf(k){return (state.agents[k]&&state.agents[k].name)||k;}
+function avatarHTML(k,cls){
+  const a=state.agents[k]||{},color=COLORS[k];
+  if(a.img) return `<img class="avatar ${cls||""}" src="${esc(a.img)}" alt="${esc(labelOf(k))}">`;
+  return `<div class="avatar ${cls||""}" style="background:${color}">${SHORT[k]}</div>`;
+}
+function renderText(msg){
+  const map={};(msg.refs_detail||[]).forEach(d=>map[d.id]=d);
+  return esc(msg.text).replace(/\[(F-[A-Z]\d+)\]/g,(all,id)=>{
+    const d=map[id];if(!d)return all;
+    const cls=d.kind==="sequence"?"seq":"cap";
+    const borrowed=!d.is_own?" borrowed":"";
+    return `<button class="refchip ${cls}${borrowed}" data-fid="${id}" data-seq="${msg.seq}">${id}${borrowed?" ↗":""}</button>`;
+  });
+}
+function pct(v){return Math.round((v||0)*100)+"%";}
+function setSource(src,status){
+  state.source=src;state.runStatus=status||null;
+  const b=$("#sourceBadge");
+  if(src==="snapshot"){b.textContent="内置快照";b.className="badge off";}
+  else if(status&&status.degraded){b.textContent="LLM 失败 · 已降级";b.className="badge err";}
+  else if(status&&status.is_real_llm){b.textContent="实时 · 真 LLM ✓";b.className="badge live";}
+  else{b.textContent="实时 · mock";b.className="badge";}
+  b.title=status?status.verdict:(src==="snapshot"?"页面展示的是构建时生成的内联快照，未重新计算":"");
+}
+
+/* ---------------- 抽屉 ---------------- */
+function renderProtocols(){
+  const list=(state.meta&&state.meta.protocols)||[
+    {name:"free_discussion",label:"自由聊（中性基线）",describe:"自由讨论"},
+    {name:"prompt_only",label:"只叮嘱（无效对照组）",describe:"只在提示词叮嘱"},
+    {name:"lea",label:"普渡 LEA 基线",describe:"说服者/追随者 + 失败记忆"},
+    {name:"structured",label:"有规矩（结构化）",describe:"独立先报→汇总→修订"}];
+  $("#protoList").innerHTML=list.map(p=>`<label class="proto ${state.cfg.protocol===p.name?"on":""}">
+    <input type="radio" name="proto" value="${p.name}" ${state.cfg.protocol===p.name?"checked":""}>
+    <span><b>${esc(p.label)}</b><span>${esc(PROTO_DESC[p.name]||p.describe)}</span></span></label>`).join("");
+  $$("#protoList input").forEach(el=>el.addEventListener("change",()=>{
+    state.cfg.protocol=el.value;renderProtocols();$("#protoBadge").textContent=PROTO_SHORT[el.value]||el.value;
+  }));
+}
+function renderProviders(){
+  const ps=(state.meta&&state.meta.providers)||[{key:"deepseek",label:"深度求索 DeepSeek",model:"deepseek-chat"}];
+  $("#cfgProvider").innerHTML=ps.map(p=>`<option value="${p.key}">${esc(p.label)}</option>`).join("");
+  $("#cfgProvider").value=state.cfg.provider;
+  $("#cfgProvider").addEventListener("change",()=>{
+    state.cfg.provider=$("#cfgProvider").value;
+    const p=ps.find(x=>x.key===state.cfg.provider);
+    if(p){$("#cfgModel").value=p.model;state.cfg.model=p.model;}
+  });
+}
+function renderAgentCfg(){
+  $("#agentCfg").innerHTML=KEYS.map(k=>{
+    const a=state.agents[k];
+    const av=a.img?`<img class="avatar-sm" src="${esc(a.img)}" alt="">`:
+      `<div class="avatar-sm" style="background:${COLORS[k]}">${SHORT[k]}</div>`;
+    return `<div class="agentrow" data-k="${k}">${av}
+      <div class="grow"><input type="text" value="${esc(a.name)}" data-name="${k}"></div>
+      <button class="mini" data-pick="${k}">换图</button>
+      <button class="mini" data-clear="${k}">清除</button>
+      <input class="hidden-file" type="file" accept="image/*" data-file="${k}"></div>`;
+  }).join("");
+  $$("[data-name]").forEach(el=>el.addEventListener("input",()=>{
+    state.agents[el.dataset.name].name=el.value||el.dataset.name;saveAgents();renderChat();
+  }));
+  $$("[data-pick]").forEach(b=>b.addEventListener("click",()=>{
+    $(`[data-file="${b.dataset.pick}"]`).click();
+  }));
+  $$("[data-clear]").forEach(b=>b.addEventListener("click",()=>{
+    state.agents[b.dataset.clear].img="";saveAgents();renderAgentCfg();renderChat();
+  }));
+  $$("[data-file]").forEach(inp=>inp.addEventListener("change",()=>{
+    const f=inp.files&&inp.files[0];if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>{state.agents[inp.dataset.file].img=String(r.result);saveAgents();renderAgentCfg();renderChat();};
+    r.readAsDataURL(f);
+  }));
+}
+function renderHint(){
+  $("#cfgHint").value=(state.meta&&state.meta.prompt_hint)||"";
+}
+function currentHint(){return $("#cfgHint").value;}
+async function saveHint(){
+  if(!state.online){toast("离线快照模式，需启动服务");return;}
+  if(state.deployment==="cloud"){toast("云端演示模式：叮嘱为共享只读，不落盘");return;}
+  try{
+    const d=await api("/api/hint",{hint:currentHint()});
+    state.meta=d.meta;renderHint();updateInjStat();toast("叮嘱已保存");
+  }catch(e){toast("失败："+e.message);}
+}
+async function ensureHintSaved(){
+  // 输入后直接点「运行」也生效，避免忘按保存（云端共享只读，跳过）
+  if(!state.online||state.deployment==="cloud")return;
+  const saved=(state.meta&&state.meta.prompt_hint)||"";
+  if(currentHint()===saved)return;
+  const d=await api("/api/hint",{hint:currentHint()});
+  state.meta=d.meta;
+}
+let logTimer=null;
+function startLogPolling(){
+  if(logTimer)return;
+  logTimer=setInterval(()=>{if(state.online)loadLogs();},1200);
+}
+function stopLogPolling(){
+  if(logTimer){clearInterval(logTimer);logTimer=null;}
+  if(state.online)loadLogs();
+}
+function renderRules(){
+  const r=(state.meta&&state.meta.negotiation_rules)||{rules:[],mode:"off"};
+  $("#cfgRuleMode").value=r.mode||"off";
+  $("#cfgRules").value=(r.rules||[]).join("\n");
+}
+function currentRules(){
+  return {mode:$("#cfgRuleMode").value,
+    rules:$("#cfgRules").value.split("\n").map(x=>x.trim()).filter(Boolean)};
+}
+async function saveRules(){
+  if(!state.online){toast("离线快照模式，需启动服务");return;}
+  if(state.deployment==="cloud"){toast("云端演示模式：对话规则为共享只读，不落盘");return;}
+  try{
+    const d=await api("/api/rules",currentRules());
+    state.meta=d.meta;renderRules();updateInjStat();toast("对话规则已保存");
+  }catch(e){toast("失败："+e.message);}
+}
+async function ensureRulesSaved(){
+  // 输入后直接点「运行」也生效，避免忘按保存（云端共享只读，跳过）
+  if(!state.online||state.deployment==="cloud")return;
+  const saved=(state.meta&&state.meta.negotiation_rules)||{rules:[],mode:"off"};
+  const cur=currentRules();
+  if(cur.mode===(saved.mode||"off") &&
+     JSON.stringify(cur.rules)===JSON.stringify(saved.rules||[]))return;
+  const d=await api("/api/rules",cur);
+  state.meta=d.meta;
+}
+function updateInjStat(){
+  const r=(state.meta&&state.meta.negotiation_rules)||{rules:[],mode:"off"};
+  const h=(state.meta&&state.meta.prompt_hint)||"";
+  const rc=(r.rules||[]).length;
+  const modeTxt=r.mode==="prompt"?"写入提示词":"不注入";
+  $("#injStat").innerHTML=`当前配置：<b>${rc}</b> 条规则（${modeTxt}）+ <b>${h?"1":"0"}</b> 条叮嘱；`
+    +`最近一次运行的实际注入见结果视图「本次注入」条。`;
+}
+async function clearRules(){
+  $("#cfgRules").value="";await saveRules();
+}
+async function clearHint(){
+  $("#cfgHint").value="";await saveHint();
+}
+function renderAgentApiCfg(){
+  const cfgs=(state.meta&&state.meta.agent_configs)||KEYS.map(k=>({
+    agent:k,provider:"deepseek",model:"",base_url:"",has_own_key:false,has_key:false}));
+  const ps=(state.meta&&state.meta.providers)||[];
+  $("#agentApiCfg").innerHTML=cfgs.map(c=>{
+    const k=c.agent;
+    const opts=ps.length?ps.map(x=>`<option value="${x.key}" ${x.key===c.provider?"selected":""}>${esc(x.label)}</option>`).join(""):
+      `<option value="${esc(c.provider)}">${esc(c.provider)}</option>`;
+    const stateTxt=c.needs_platform_check?"独立 key · 请确认平台":
+      c.has_own_key?"独立 key + 平台":c.has_key?"回退默认 key":"未配置";
+    const stateCls=c.needs_platform_check?"warn":c.has_own_key?"on":"";
+    return `<div class="apicard" data-api="${k}">
+      <div class="apchead"><span class="dot" style="background:${COLORS[k]}"></span>${esc(labelOf(k))}
+        <span class="state ${stateCls}">${stateTxt}</span></div>
+      <div class="apirow">
+        <select data-ap="provider" data-k="${k}">${opts}</select>
+        <input type="text" data-ap="model" data-k="${k}" value="${esc(c.model)}" title="${esc(c.model)}" placeholder="模型名">
+      </div>
+      <div class="apirow">
+        <input type="text" data-ap="base_url" data-k="${k}" value="" placeholder="留空用 ${esc(c.base_url||"厂商默认")}">
+        <input type="password" data-ap="key" data-k="${k}" placeholder="独立 key（留空不修改）" autocomplete="off">
+      </div>
+    </div>`;
+  }).join("");
+  $$("#agentApiCfg [data-ap='provider']").forEach(el=>el.addEventListener("change",()=>{
+    const p=(state.meta&&state.meta.providers||[]).find(x=>x.key===el.value);
+    if(p){const card=el.closest(".apicard");card.querySelector("[data-ap='model']").value=p.model;}
+  }));
+}
+function syncMetaToUI(){
+  const c=(state.meta&&state.meta.current)||{};
+  state.cfg.provider=c.provider||"deepseek";
+  state.cfg.model=c.model||"";
+  state.cfg.seed=c.seed||42;
+  state.cfg.json_mode=!!c.json_mode;
+  $("#cfgRunMode").value=state.cfg.runMode;
+  $("#cfgProvider").value=state.cfg.provider;
+  $("#cfgModel").value=state.cfg.model;
+  $("#cfgSeed").value=state.cfg.seed;
+  $("#cfgJson").checked=state.cfg.json_mode;
+  state.cfg.timeout=c.timeout||120;
+  $("#cfgTimeout").value=state.cfg.timeout;
+  state.cfg.max_tokens=c.max_tokens||512;
+  $("#cfgMaxTokens").value=state.cfg.max_tokens;
+
+  // 部署形态：云端隐藏「保存到 .env」，key 仅本次运行有效
+  if(state.meta&&state.meta.deployment)state.deployment=state.meta.deployment;
+  const isCloud=state.deployment==="cloud";
+  const saveBtn=$("#saveBtn");
+  if(isCloud){
+    if(saveBtn){saveBtn.disabled=true;saveBtn.title="云端部署：key 只放在云端密钥，无需保存到 .env";}
+    if($("#guestKeyNote"))$("#guestKeyNote").innerHTML=
+      `仅本次运行有效，<b>不写入服务器、不落盘、不覆盖站长 key</b>；多访客各自独立，互不串号。`;
+  }else{
+    if(saveBtn){saveBtn.disabled=!state.online;}
+    if($("#guestKeyNote"))$("#guestKeyNote").innerHTML=
+      `选「我的 key」时仅本次运行有效、不落盘；点「保存配置」才会写入本机 <code>.env</code>。`;
+  }
+
+  const ownerTag=isCloud?"站长 key":"本地默认 key";
+  $("#keyStat").textContent=ownerTag+"："+(c.has_key?"已配置（"+(c.key_masked||"sk-****")+"）":"未配置");
+  if(state.meta&&state.meta.clock_note)$("#chatSub").title=state.meta.clock_note;
+  if(state.meta&&state.meta.scenario&&state.meta.scenario.description)
+    $("#scenarioNote").textContent=state.meta.scenario.description;
+  const err=state.meta&&state.meta.config_error;
+  if(err)$("#keyStat").textContent="配置提示："+err;
+  if(state.meta&&state.meta.agent_mode)$("#cfgAgentMode").value=state.meta.agent_mode;
+  renderAgentApiCfg();renderRules();renderHint();renderTask();updateInjStat();
+}
+/* ---------------- 任务视图 ---------------- */
+function renderTask(){
+  const t=(state.meta&&state.meta.task)||null;
+  if(!t){
+    $("#taskBody").innerHTML=`<div class="empty">任务数据暂不可用（离线快照需重建或启动本地服务）。</div>`;
+    return;
+  }
+  const ops=(t.operations||[]);
+  const opflow=ops.map((op,i)=>
+    `${i?`<span class="oparrow">→</span>`:""}<span class="opchip"><b>${esc(op.op_id)}</b> ${esc(op.skill)} <span style="color:var(--muted)">slot ${op.slot} · ${esc(op.zone)}</span></span>`
+  ).join("");
+  const byOwner={};KEYS.forEach(k=>byOwner[k]=[]);
+  (t.facts||[]).forEach(f=>{(byOwner[f.owner]||(byOwner[f.owner]=[])).push(f);});
+  const cols=KEYS.map(k=>{
+    const fs=byOwner[k]||[];
+    const items=fs.map(f=>`
+      <div class="factedit">
+        <div class="fid">${esc(f.fact_id)}
+          <span class="kindtag ${f.kind==="sequence"?"seq":""}">${esc(f.kind_label||f.kind)}</span></div>
+        <textarea data-fid="${esc(f.fact_id)}" rows="3">${esc(f.text)}</textarea>
+      </div>`).join("");
+    return `<div class="factcard"><h4><span class="dot" style="background:${COLORS[k]}"></span>${esc(labelOf(k))}
+      <span style="margin-left:auto;font-weight:400;font-size:10.5px;color:var(--muted)">${fs.length} 张纸条</span></h4>${items}</div>`;
+  }).join("");
+  const flag=t.customized
+    ?`<span class="taskflag custom">● 已自定义（区别于内置默认）</span>`
+    :`<span class="taskflag">当前为内置默认场景</span>`;
+  $("#taskBody").innerHTML=`
+    <div class="taskgrid">
+      <div class="taskpanel">
+        <h3><span class="dot" style="background:var(--brand)"></span>共同的任务</h3>
+        <div class="hint">所有设备共享的同一份订单说明；改动会写进每次协商的共同上下文。</div>
+        <div class="opflow">${opflow}</div>
+        <div class="field" style="margin-top:10px">
+          <textarea id="taskDesc" rows="3">${esc(t.description)}</textarea>
+        </div>
+      </div>
+      <div class="taskpanel">
+        <h3><span class="dot" style="background:var(--warn)"></span>每个人的小纸条</h3>
+        <div class="hint">每台设备只知道自己这一栏的 2 条事实（信息隔离）。改文字会进入协商上下文，但 fact_id、能力/时序类型、工位时段等结构化约束保持不变。</div>
+        <div class="factgrid3">${cols}</div>
+      </div>
+      <div class="taskactions">
+        <button class="btn primary" id="saveTaskBtn">保存任务</button>
+        <button class="btn" id="resetTaskBtn">恢复默认</button>
+        ${flag}
+      </div>
+    </div>`;
+  $("#saveTaskBtn").addEventListener("click",saveTask);
+  $("#resetTaskBtn").addEventListener("click",resetTask);
+}
+function collectTask(){
+  const facts={};
+  $$("#taskBody [data-fid]").forEach(el=>facts[el.dataset.fid]=el.value);
+  return {description:($("#taskDesc")||{value:""}).value.trim(),facts:facts};
+}
+async function saveTask(){
+  if(!state.online){toast("离线快照模式，需启动服务");return;}
+  if(state.deployment==="cloud"){toast("云端演示模式：任务/纸条为共享只读，不落盘");return;}
+  try{
+    const d=await api("/api/task",collectTask());
+    state.meta=d.meta;renderTask();toast("任务已保存");
+  }catch(e){toast("失败："+e.message);}
+}
+async function ensureTaskSaved(){
+  // 云端共享只读，跳过（避免访客互相覆盖任务文件）
+  if(!state.online||state.deployment==="cloud")return;
+  const t=(state.meta&&state.meta.task)||null;
+  if(!t)return;
+  const cur=collectTask();
+  const savedFacts={};
+  (t.facts||[]).forEach(f=>savedFacts[f.fact_id]=f.text);
+  const same=cur.description===(t.description||"") &&
+    JSON.stringify(cur.facts)===JSON.stringify(savedFacts);
+  if(same)return;
+  const d=await api("/api/task",cur);
+  state.meta=d.meta;
+}
+function resetTask(){
+  if(!state.online){toast("离线快照模式，需启动服务");return;}
+  if(state.deployment==="cloud"){toast("云端演示模式：任务/纸条为共享只读，不落盘");return;}
+  const t=(state.meta&&state.meta.task)||null;
+  if(!t)return;
+  const descEl=$("#taskDesc");if(descEl)descEl.value=t.description_default||"";
+  $$("#taskBody [data-fid]").forEach(el=>{
+    const f=(t.facts||[]).find(x=>x.fact_id===el.dataset.fid);
+    if(f)el.value=f.text_default||"";
+  });
+  saveTask();   // 恢复默认后直接保存，让自定义文件归位
+}
+function effectiveRun(){
+  // 研究者自检开关优先：勾选后忽略运行模式，走确定性 mock
+  if($("#cfgMockCheck").checked)return {backend:"mock",api_key:"",runMode:"mock"};
+  const rm=$("#cfgRunMode").value||"snapshot";
+  if(rm==="snapshot")return {backend:"mock",api_key:"",runMode:"snapshot"};
+  if(rm==="owner")return {backend:"api",api_key:"",runMode:"owner"};
+  return {backend:"api",api_key:$("#cfgKey").value.trim(),runMode:"guest"};
+}
+function guestHasKey(){
+  // 「我的 key」模式必须真的填了 key，否则会静默回退到站长 key
+  if($("#cfgAgentMode").value==="per_agent"){
+    let filled=0;
+    KEYS.forEach(k=>{
+      const card=$(`[data-api="${k}"]`);if(!card)return;
+      if(card.querySelector("[data-ap='key']").value.trim())filled++;
+    });
+    return filled===3;
+  }
+  return !!$("#cfgKey").value.trim();
+}
+function currentCfg(){
+  const eff=effectiveRun();
+  const body={protocol:state.cfg.protocol,backend:eff.backend,
+    provider:$("#cfgProvider").value,model:$("#cfgModel").value.trim(),
+    seed:Number($("#cfgSeed").value)||42,json_mode:$("#cfgJson").checked,
+    timeout:Number($("#cfgTimeout").value)||120,
+    max_tokens:Number($("#cfgMaxTokens").value)||512,
+    max_rounds:Number($("#cfgRounds").value)||2,
+    discussion_seconds:Number($("#cfgDiscussionSeconds").value)||0,
+    agent_mode:$("#cfgAgentMode").value};
+  if(eff.api_key)body.api_key=eff.api_key;
+  // 「我的 key」模式下，三 Agent 独立 key 也进请求体（仅本次有效，不落盘）
+  if(eff.runMode==="guest"&&body.agent_mode==="per_agent"){
+    KEYS.forEach(k=>{
+      const card=$(`[data-api="${k}"]`);if(!card)return;
+      const ownKey=card.querySelector("[data-ap='key']").value.trim();
+      if(ownKey)body[PREFIX[k]+"_API_KEY"]=ownKey;
+    });
+  }
+  return body;
+}
+
+/* ---------------- 对话视图 ---------------- */
+function drawTriangle(){
+  const svg=$("#tri");
+  const pts=KEYS.map(k=>NODE[k]);
+  let s="";
+  for(let i=0;i<3;i++){
+    const a=pts[i],b=pts[(i+1)%3];
+    s+=`<line class="edge" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
+  }
+  // 顶点到四角卡片的引线
+  const leads=[["Agent A",[30,20],[50,15]],["Agent B",[30,60],[37,68]],
+               ["Agent C",[70,60],[63,68]],["__sys__",[70,20],[53,48]]];
+  leads.forEach(([k,p1,p2])=>{
+    const col=k==="__sys__"?"#d98324":COLORS[k];
+    s+=`<line class="lead" x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="${col}"/>`;
+  });
+  svg.innerHTML=s;
+}
+function renderNodes(){
+  $("#nodes").innerHTML=KEYS.map(k=>{
+    const [x,y]=NODE[k];
+    return `<div class="node" data-node="${k}" style="left:${x}%;top:${y}%">
+      ${avatarHTML(k)}<div class="nodename" style="color:${COLORS[k]}">${esc(labelOf(k))}</div>
+      <div class="noderole">${esc(ROLES[k])}</div></div>`;
+  }).join("");
+}
+function visibleMessages(){
+  const run=state.run;if(!run)return [];
+  return run.messages.slice(0,state.cursor);
+}
+function currentPooling(){
+  const run=state.run;if(!run)return 0;
+  const seen=new Set();
+  visibleMessages().forEach(m=>(m.refs_detail||[]).forEach(d=>{if(!d.is_own)seen.add(d.id);}));
+  const total=(run.scenario&&run.scenario.facts&&run.scenario.facts.length)||6;
+  return seen.size/total;
+}
+function msgHTML(m,isLatest){
+  return `<div class="msg ${isLatest?"latest":""}">
+    <div class="msg-meta"><time>${esc(m.time)}</time>
+      <span class="pill">${esc(m.phase_label||m.phase)}</span>
+      <span class="pill r">R${m.round}</span></div>
+    <div class="msg-text">${renderText(m)}</div></div>`;
+}
+function renderChat(){
+  const run=state.run;
+  drawTriangle();renderNodes();
+  if(!run){$("#chatSub").textContent="暂无数据";return;}
+  const vis=visibleMessages();
+  const last=vis[vis.length-1];
+  KEYS.forEach(k=>{
+    const key=SHORT[k];
+    const msgs=vis.filter(m=>m.from===k);
+    $(`#head${key}`).textContent=labelOf(k);
+    $(`#cnt${key}`).textContent=msgs.length+" 条";
+    $(`#list${key}`).innerHTML=msgs.length?msgs.map(m=>msgHTML(m,last&&m.seq===last.seq)).join(""):
+      `<div class="empty">尚未发言<br><span style="font-size:11px">点「播放」按时间顺序推进协商</span></div>`;
+  });
+  const sys=vis.filter(m=>m.is_system);
+  $("#cntSys").textContent=sys.length+" 条";
+  $("#listSys").innerHTML=sys.length?sys.map(m=>msgHTML(m,last&&m.seq===last.seq)).join(""):
+    `<div class="empty">本次开会方式没有汇总者<br><span style="font-size:11px">自由聊 / 只叮嘱下不会出现系统消息</span></div>`;
+  const p=currentPooling();
+  $("#hubPct").textContent=pct(p);
+  $("#hubRing").style.background=`conic-gradient(var(--brand) ${p*360}deg,#eaf0fc ${p*360}deg)`;
+  $("#hubPhase").textContent=last?`${last.phase_label} · R${last.round}`:"等待播放";
+  $$(".node").forEach(n=>n.classList.toggle("speaking",!!last&&!last.is_system&&last.from===n.dataset.node));
+  const total=run.messages.length;
+  $("#progBar").style.width=(total?state.cursor/total*100:0)+"%";
+  $("#playInfo").textContent=`${state.cursor} / ${total} 条 · 汇集率 ${pct(p)} · ${state.source==="snapshot"?"内置快照":"实时运行"}`;
+}
+function setCursor(n){
+  const total=state.run?state.run.messages.length:0;
+  state.cursor=Math.max(0,Math.min(n,total));
+  renderChat();
+}
+function stopPlay(){if(state.timer){clearInterval(state.timer);state.timer=null;}$("#playBtn").textContent="▶ 播放";}
+function togglePlay(){
+  if(state.timer){stopPlay();return;}
+  if(!state.run)return;
+  if(state.cursor>=state.run.messages.length)setCursor(0);
+  $("#playBtn").textContent="⏸ 暂停";
+  state.timer=setInterval(()=>{
+    if(!state.run||state.cursor>=state.run.messages.length){stopPlay();return;}
+    setCursor(state.cursor+1);
+  },780);
+}
+
+/* 引用详情 */
+function showFact(fid,ev){
+  const run=state.run;if(!run)return;
+  const f=(run.facts||[]).find(x=>x.fact_id===fid);if(!f)return;
+  const pop=$("#factPop");
+  const refs=(f.referrers||[]).map(r=>`${esc(labelOf(r.from)||r.from)} ${esc(r.time)}`).join("、");
+  pop.innerHTML=`<h4>${esc(f.fact_id)} <span class="kind ${f.kind==="sequence"?"seq":""}">${esc(f.kind_label)}</span></h4>
+    <div class="fmeta">持有人：${esc(labelOf(f.owner))} · ${esc(f.owner)}</div>
+    <div class="ftext">${esc(f.text)}</div>
+    <div class="frefs">${f.referenced?`被其他设备引用 ${f.referrers.length} 次：${esc(refs)}`:"尚未被其他设备引用 —— 这张纸条还藏着"}</div>`;
+  pop.style.display="block";
+  const w=310,h=pop.offsetHeight;
+  pop.style.left=Math.min(ev.clientX+14,window.innerWidth-w-14)+"px";
+  pop.style.top=Math.min(ev.clientY+14,window.innerHeight-h-14)+"px";
+  const node=$(`[data-node="${f.owner}"]`);
+  if(node){node.classList.add("pulse");setTimeout(()=>node.classList.remove("pulse"),1400);}
+}
+document.addEventListener("click",ev=>{
+  const chip=ev.target.closest(".refchip");
+  if(chip){ev.stopPropagation();showFact(chip.dataset.fid,ev);return;}
+  if(!ev.target.closest("#factPop"))$("#factPop").style.display="none";
+});
+
+/* ---------------- 结果视图 ---------------- */
+function renderResult(){
+  const run=state.run;
+  if(!run){$("#resultBody").innerHTML='<div class="panel">暂无数据</div>';return;}
+  const p=run.pooling||{},ex=run.execution||{},ev=run.evidence||{};
+  const bad=!!ev.gate_blind_to_sequence;
+  const facts=run.facts||[];
+  const byOwner=k=>facts.filter(f=>f.owner===k);
+  const chips=ids=>ids&&ids.length?ids.map(i=>`<span class="chip-sm">${esc(i)}</span>`).join(""):'<span class="chip-sm">无</span>';
+  const cmp=state.compare&&state.compare.runs&&state.compare.runs.length===3?state.compare.runs:null;
+
+  const st=run.run_status||{};
+  const degraded=!!st.degraded;
+  const srcLabel=state.source==="snapshot"?"内置快照（未重新计算）":"本次实时计算";
+  let html=`
+  <div class="runcheck ${degraded?"alert":""}">
+    <h3>本次运行校验
+      <span class="badge ${state.source==="snapshot"?"off":degraded?"err":"live"}">${esc(srcLabel)}</span>
+    </h3>
+    <div class="rcgrid">
+      <div>数据来源<b>${esc(srcLabel)}</b></div>
+      <div>推理后端<b>${esc(st.backend||run.backend||"mock")} · ${st.is_real_llm?"真 LLM":"确定性代理"}</b>
+        ${st.model&&st.is_real_llm?`<div style="font-size:10px;margin-top:2px">${esc(st.model)}</div>`:""}</div>
+      <div>大模型调用<b>${st.llm_calls!=null?`${st.llm_calls} 次 / 成功 ${st.llm_ok}`:"0 次"}</b></div>
+      <div>协商消息<b>${run.message_count||0} 条</b></div>
+    </div>
+    ${(()=>{const mc=st.model_config||{},ams=mc.agent_models||[],acs=mc.agent_calls||[];
+      const chips=acs.length?acs.map(a=>`<span class="modelchip" style="${a.failed?'border-color:var(--danger);color:var(--danger)':''}">${esc(labelOf(a.agent)||a.agent)} · <b>${esc(a.model)}</b> · ${a.ok}/${a.calls}${a.failed?' 失败':''}</span>`).join(""):ams.map(m=>`<span class="modelchip">${esc(labelOf(m.agent)||m.agent)} · <b>${esc(m.model)}</b></span>`).join("");
+      return `<div class="modelstrip"><b>${esc(mc.verdict||"模型配置未知")}</b>${chips}</div>`;})()}
+    ${(()=>{const rr=st.rules||{};return `<div class="modelstrip"><b>对话规则：</b><span class="modelchip">${esc(rr.verdict||"未装入")}</span>${(rr.loaded||[]).map(x=>`<span class="modelchip">${esc(x)}</span>`).join("")}</div>`;})()}
+    ${(()=>{const inj=st.injection||{};return `<div class="modelstrip"><b>本次注入：</b><span class="modelchip">${esc(inj.summary||"未注入")}</span></div>`;})()}
+    ${(()=>{const d=run.discussion||{};return `<div class="modelstrip"><b>讨论设置：</b>
+      <span class="modelchip">配置轮数 <b>${d.rounds||"-"}</b>${(d.rounds_observed||[]).length?`（实际 ${(d.rounds_observed||[]).join("/")}）`:""}</span>
+      <span class="modelchip">消息 <b>${d.message_count||0}</b> 条</span>
+      <span class="modelchip">总时限 <b>${d.discussion_seconds?d.discussion_seconds+"s":"不限"}</b></span>
+      <span class="modelchip">单次超时 <b>${d.timeout_seconds||"-"}s</b></span>
+      ${d.hint_applied?`<span class="modelchip">自定义叮嘱：<b>${esc((d.hint||"").slice(0,36))}${(d.hint||"").length>36?"…":""}</b></span>`:""}
+    </div>`;})()}
+    ${run.stopped?`<div class="warnline">本次运行被手动停止，以下展示的是已讨论出的部分对话与结果。</div>`:""}
+    <div class="rcverdict">${esc(st.verdict||(state.source==="snapshot"?"这是构建时生成的内联快照；点「运行当前配置」才会重新计算":"未取得调用凭证"))}</div>
+    ${st.llm_error?`<div class="warnline">后端提示：${esc(st.llm_error)}</div>`:""}
+    ${state.source==="snapshot"?`<div class="warnline">要确认真跑：右上角显示「已连接本地服务」→ 点「运行当前配置」→ 本卡片应变成「本次实时计算」，并显示大模型调用次数。</div>`:""}
+  </div>
+
+  ${(()=>{
+    const iso=st.isolation||{}, ctxs=iso.contexts||[], mc=st.model_config||{};
+    const shared=(iso.shared_knowledge||[]).map(x=>`<li>${esc(x)}</li>`).join("");
+    const rows=ctxs.map((c,i)=>`<tr>
+      <td>${i+1}</td><td><b style="color:${c.ok===false?'var(--danger)':(COLORS[c.agent]||'#555')}">${esc(labelOf(c.agent)||c.agent)}</b><div style="font-size:10px;color:${c.ok===false?'var(--danger)':'var(--muted)'}">${esc(c.model||"")}${c.ok===false?' · 调用失败':''}</div></td>
+      <td>${esc(c.phase)}</td>
+      <td>${c.isolation==="independent"?'<span class="yes">讨论前隔离</span>':'<span style="color:var(--muted)">协商中</span>'}</td>
+      <td>${(c.private_fact_ids||[]).map(x=>`<span class="chip-sm">${esc(x)}</span>`).join("")}</td>
+      <td>${c.shared_message_count}</td>
+      <td>${(c.visible_external_fact_ids||[]).length?(c.visible_external_fact_ids||[]).map(x=>`<span class="chip-sm">${esc(x)}</span>`).join(""):'<span class="yes">无</span>'}</td>
+      <td>${c.agent_specific_system_prompt?'<span class="yes">独立</span>':'<span class="no">共用</span>'}</td>
+    </tr>`).join("");
+    return `<div class="panel" id="isolationPanel">
+      <h3>信息隔离审计 · 每次调用实际看到了什么</h3>
+      <div class="hint">一个 API = 多次<strong>无状态</strong>的独立请求。下表由服务端记录真实发出的上下文，可作为「讨论前知识库不共享」的可核查证据。</div>
+      <div class="rcverdict" style="background:${iso.private_fact_leaks&&iso.private_fact_leaks.length?'#ffeceb':'#eef8f2'};color:${iso.private_fact_leaks&&iso.private_fact_leaks.length?'var(--danger)':'var(--ok)'}">${esc(iso.verdict||"本次没有 LLM 调用凭证")}</div>
+      ${ctxs.length?`<table><thead><tr><th>#</th><th>Agent</th><th>阶段</th><th>隔离</th><th>仅自己可见的私有事实</th><th>已公开消息</th><th>由此看到的外部事实</th><th>系统提示</th></tr></thead><tbody>${rows}</tbody></table>`:
+        `<div class="empty">本次为 mock 后端，没有大模型调用。切到真 LLM 后端后，这里会逐次列出每台设备实际收到的上下文。</div>`}
+      <div class="conclusion" style="margin-top:12px">
+        <b>共享的知识</b>（公共任务常识，不是任何设备的私有事实）：<ul style="margin:5px 0 8px;padding-left:20px">${shared}</ul>
+        <b>私有的知识</b>：${esc(iso.private_knowledge||"每台设备自己的私有事实")}。<br>
+        <b>边界</b>：${mc.heterogeneous?
+          "本次三台设备使用<b>不同模型</b>，属于异构认知消融实验；这会引入「模型能力差异」混淆变量，主实验请切回单 key 模式保持同模型。":
+          "一个 API 只是同一个计费凭证，三次请求互相无记忆、上下文各自构造；但三个 Agent 共用<b>同一套模型权重</b>，属于「同构认知 + 异构信息」。异构制造设备模拟靠角色定义、能力参数与私有事实实现，不是靠三个不同的模型。"}
+      </div>
+    </div>`;
+  })()}
+
+  <div class="evidence ${bad?"bad":"good"}">
+    <h3>${bad?"⚠ 关键证据：验证闸门漏掉了时序冲突":"✓ 两类约束在协商层被联合讨论"}
+      <span class="tag">${bad?"闸门放行 · 执行层撞车":"闸门放行 · 执行层无冲突"}</span></h3>
+    <p>验证闸门只检查技能 / 设备 / 产能，<b>不检查加工顺序</b>。
+      ${bad?"本次协商没有把时序私有事实摊开，求解层误判方案可行、闸门也放行，直到真实执行才在互斥工位撞车。这正是「两类约束必须在协商环节一起讨论」的实验依据。":"本次协商把能力与时序事实都汇集进来了，冲突在协商阶段就被发现并重排。"}</p>
+    ${ex.violations&&ex.violations.length?`<div class="viol">执行层冲突：${ex.violations.map(esc).join("；")}</div>`:""}
+  </div>
+
+  ${(()=>{const lea=st.lea||{};if(!lea.active)return "";
+    return `<div class="evidence bad">
+      <h3>LEA 基线：失败记忆兜底<span class="tag">协商阶段只查资源重叠</span></h3>
+      <p>${esc(lea.verdict||"")}</p>
+      ${(lea.failure_memory||[]).map(m=>`<div class="viol">失败记忆：${esc(m)}</div>`).join("")}
+      <p style="margin-top:8px;color:var(--muted);font-size:11.5px">LEA 在协商阶段只查「多个设备是否选了同一资源」（资源重叠），发现不了「能力 + 时序」组合起来才显现的冲突，只能等真实执行撞车后，把失败经验写回上下文重试（in-context learning）。对照结构化方法在协商阶段就发现冲突、无需失败重试。</p>
+    </div>`;})()}
+
+  <div class="kpis">
+    <div class="kpi"><div class="k">独有信息汇集率</div><div class="v" style="color:var(--brand)">${pct(run.pooling_rate)}</div><div class="d">${(p.referenced_by_others||[]).length} / ${p.total_unique_facts||6} 张私有纸条被别人用上</div></div>
+    <div class="kpi"><div class="k">想到 / 可行方案</div><div class="v">${(run.candidates||[]).length} <span style="font-size:16px;color:var(--muted)">/</span> ${run.feasible_solutions||0}</div><div class="d">选中 ${esc(run.chosen||"—")} ${esc(run.chosen_label||"")}</div></div>
+    <div class="kpi"><div class="k">生产完成率</div><div class="v" style="color:${(run.completion_rate||0)>=0.99?"var(--ok)":"var(--danger)"}">${pct(run.completion_rate)}</div><div class="d">完成 ${ex.completed_ops||0} / ${ex.total_ops||0} 道工序${ex.degraded?"（工艺降级）":""}</div></div>
+    <div class="kpi"><div class="k">沟通代价</div><div class="v">${run.message_count||0}</div><div class="d">条消息 · 协议 ${esc(PROTO_SHORT[run.protocol.name]||run.protocol.name)}</div></div>
+  </div>
+
+  <div class="panel">
+    <h3>六张「只有自己知道的小纸条」</h3>
+    <div class="hint">绿色 = 被其他设备真的引用了（独有信息汇集成功）；灰色 = 上报了但没人用；点对话视图里的引用标记可反查这里。</div>
+    <div class="factgrid">
+      ${KEYS.map(k=>`<div class="factcol"><h4><span class="dot" style="background:${COLORS[k]}"></span>${esc(labelOf(k))}</h4>
+        ${byOwner(k).map(f=>`<div class="fact ${f.referenced?"hot":f.disclosed?"":"dim"}">
+          <span class="fid" style="color:${COLORS[k]}">${esc(f.fact_id)}</span>
+          <span class="kind ${f.kind==="sequence"?"seq":""}">${esc(f.kind_label)}</span>
+          <div style="margin-top:5px">${esc(f.text)}</div>
+          <span class="state">${f.referenced?`<b>被引用 ${f.referrers.length} 次</b> · ${esc(f.referrers.map(r=>labelOf(r.from)||r.from).join("、"))}`:f.disclosed?"已上报，但未被他人引用":"未上报 · 仍然藏着"}</span>
+        </div>`).join("")}</div>`).join("")}
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>联合求解：想到哪些方案、为什么可行 / 不可行</h3>
+    <div class="hint">「需要汇集的事实」为空的是原计划；信息没摊开时，重排方案根本想不出来（Hidden Profile 的核心机制）。</div>
+    <table><thead><tr><th style="width:70px">方案</th><th style="width:24%">做法</th><th style="width:20%">需要汇集的事实</th><th style="width:80px">判定</th><th>违反的约束</th></tr></thead><tbody>
+    ${(run.candidates||[]).map(c=>`<tr class="${c.plan_id===run.chosen?"picked":""}">
+      <td><b>${esc(c.plan_id)}</b>${c.plan_id===run.chosen?' <span class="chip-sm">选中</span>':""}</td>
+      <td>${esc(c.label)}<div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(c.description||"")}</div></td>
+      <td>${chips(c.requires_facts)}</td>
+      <td class="${c.feasible?"yes":"no"}">${c.feasible?"可行":"不可行"}</td>
+      <td>${c.violations&&c.violations.length?c.violations.map(v=>`<div style="color:var(--danger);font-size:11px">· ${esc(v)}</div>`).join(""):'<span class="yes">无</span>'}</td></tr>`).join("")}
+    </tbody></table>
+    <div class="conclusion">因果链：<b>开会方式</b> → 私有事实是否被引用于协商 → 能想到几个方案 → 方案能否同时满足<b>加工能力</b>与<b>加工顺序</b> → 生产完成率。
+      当前方式汇集率 ${pct(run.pooling_rate)}，想到 ${(run.candidates||[]).length} 个方案、可行 ${run.feasible_solutions||0} 个，最终完成率 ${pct(run.completion_rate)}。</div>
+  </div>`;
+
+  if(cmp){
+    html+=`<div class="panel"><h3>主实验三组对照：约束如何进入协商</h3>
+      <div class="hint">同一场景、同一后端，只切换「约束进入协商」的方式：prompt-only（纯叮嘱）→ 普渡 LEA（说服者/追随者 + 失败记忆）→ 结构化（P）。点顶部「三组梯度对照」可随时刷新。</div>
+      <div class="cmplegend"><span><i style="background:var(--brand)"></i>独有信息汇集率</span><span><i style="background:var(--ok)"></i>生产完成率</span></div>
+      <div class="cmp">${cmp.map(r=>`<div class="cmprow">
+        <div class="nm">${esc(PROTO_SHORT[r.protocol.name]||r.protocol.label)}<div style="font-weight:400;font-size:10px;color:var(--muted)">${r.message_count} 条消息${r.retries?` · 失败重试 <b>${r.retries}</b> 次`:""}</div></div>
+        <div class="bar"><i style="width:${Math.round(r.pooling_rate*100)}%;background:var(--brand)"></i><span class="lbl">${pct(r.pooling_rate)}</span></div>
+        <div class="bar"><i style="width:${Math.round(r.completion_rate*100)}%;background:var(--ok)"></i><span class="lbl">${pct(r.completion_rate)}</span></div>
+      </div>`).join("")}</div></div>`;
+  }
+
+  html+=`<div class="warnline">数据说明：当前后端为 <b>${esc(run.backend||"mock")}</b>${run.backend==="mock"?"（确定性策略代理，只验证平台与因果链，<b>不是研究结论</b>）":"（真 LLM 驱动）"}。
+    ${run.llm_error?"本轮提示："+esc(run.llm_error):""} 协商时钟为确定性回放时间，不代表真实耗时。</div>`;
+  $("#resultBody").innerHTML=html;
+}
+
+/* ---------------- 数据装载 ---------------- */
+function installRun(run,src){
+  state.run=run;
+  // 首次打开直接显示全部发言，避免三个框空着像没跑；
+  // 想看逐步推进就点「重置」再点「播放」。
+  state.cursor=run.messages.length;
+  setSource(src||"snapshot",run.run_status||null);
+  stopPlay();
+  $("#protoBadge").textContent=PROTO_SHORT[run.protocol.name]||run.protocol.name;
+  state.cfg.protocol=run.protocol.name;renderProtocols();
+  renderChat();renderResult();
+}
+function pickSnapshot(name){
+  const runs=state.compare&&state.compare.runs;
+  if(!runs)return false;
+  const r=runs.find(x=>x.protocol.name===name);
+  if(!r)return false;
+  installRun(r,"snapshot");return true;
+}
+async function loadLogs(){
+  if(!state.online){
+    $("#logList").innerHTML=`<div class="logempty">日志需启动本地服务。<br>
+      请在项目目录运行 <code>python visualization/server.py --port 9137</code>，
+      再从 <code>http://127.0.0.1:9137/</code> 打开。</div>`;
+    return;
+  }
+  try{
+    const d=await api("/api/logs",null);
+    state.logs=d.logs||[];
+    renderLogs(state.logs);
+  }catch(e){
+    $("#logList").innerHTML=`<div class="logempty">读取日志失败：${esc(e.message)}</div>`;
+  }
+}
+let lastLogSeq=0;
+let logShowCount=50;
+function renderLogs(logs){
+  const list=$("#logList");
+  const latest=logs.length?logs[logs.length-1].seq:0;
+  if(logs.length && latest===lastLogSeq){
+    // 没有新日志就不重绘，只更新红点，避免每秒刷屏
+    const hasErr=logs.some(l=>l.level==="ERROR");
+    $("#logBtn").classList.toggle("has-error",hasErr);
+    return;
+  }
+  lastLogSeq=latest;
+  if(!logs.length){list.innerHTML=`<div class="logempty">暂无日志</div>`;}
+  else{
+    const rev=logs.slice().reverse();
+    const shown=rev.slice(0,logShowCount);
+    const more=rev.length>logShowCount;
+    list.innerHTML=shown.map(l=>`<div class="logrow ${esc(l.level||"INFO")}">
+      <time>${esc(l.ts)}</time><span class="lv">${esc(l.level||"INFO")}</span>
+      <span class="msg">${esc(l.message)}${l.detail?`<div style="opacity:.75">${esc(l.detail)}</div>`:""}</span>
+    </div>`).join("")+(more?`<button class="mini" id="logMore" style="margin:8px auto;display:block">加载更多（还有 ${rev.length-logShowCount} 条）</button>`:"");
+  }
+  const hasErr=logs.some(l=>l.level==="ERROR");
+  $("#logBtn").classList.toggle("has-error",hasErr);
+  $("#logBtn").title=hasErr?"有运行报错，点击查看日志":"查看运行日志与报错";
+  const mb=$("#logMore");
+  if(mb)mb.addEventListener("click",()=>{logShowCount+=50;renderLogs(logs);});
+}
+function toggleLogPanel(force){
+  const p=$("#logPanel");
+  const open=force===undefined?!p.classList.contains("open"):force;
+  p.classList.toggle("open",open);
+  if(open)loadLogs();
+}
+async function clearLogs(){
+  if(!state.online){toast("离线模式无法清空服务端日志");return;}
+  try{const d=await api("/api/logs/clear",{});lastLogSeq=0;logShowCount=50;state.logs=[];renderLogs(d.logs||[]);}
+  catch(e){toast("失败："+e.message);}
+}
+function toast(msg){
+  const b=$("#connBadge");const old=b.textContent;
+  b.textContent=msg;setTimeout(()=>{b.textContent=old;},2200);
+}
+async function api(path,body){
+  const opt=body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{};
+  const res=await fetch(path,opt);
+  const data=await res.json();
+  if(!data.ok&&data.error)throw new Error(data.error);
+  return data;
+}
+let statusTimer=null;
+async function doRun(){
+  const cfg=currentCfg();
+  const eff=effectiveRun();
+  if(eff.runMode==="snapshot"){
+    if(pickSnapshot(cfg.protocol)){switchTab("chat");toast("快照模式：已展示内置结果（未重新计算）");}
+    else toast("快照模式：暂无该协议的内置结果");
+    return;
+  }
+  if(eff.runMode==="guest"&&!guestHasKey()){
+    toast("「我的 key」模式需先填写你的 key（或三台设备分别填写）；未填写请改用「站长 key」或「快照」");
+    return;
+  }
+  if(!state.online){toast("当前未连接服务，仅「快照」模式可用；选「站长 key / 我的 key」需先启动服务");return;}
+  $("#runBtn").disabled=true;$("#stopBtn").hidden=false;$("#stopBtn").disabled=false;
+  $("#compareBtn").disabled=true;toast("运行中…");startLogPolling();
+  try{
+    await ensureTaskSaved();
+    await ensureRulesSaved();
+    await ensureHintSaved();
+    const d=await api("/api/run",cfg);
+    state.meta=d.meta;syncMetaToUI();
+    startStatusPolling();
+  }catch(e){
+    toast("失败："+e.message);
+    const b=$("#sourceBadge");b.textContent="运行失败";b.className="badge err";b.title=e.message;
+    loadLogs();finishRunUI();
+  }
+}
+function finishRunUI(){
+  stopLogPolling();stopStatusPolling();
+  $("#runBtn").disabled=false;$("#stopBtn").hidden=true;$("#compareBtn").disabled=false;
+}
+function startStatusPolling(){
+  if(statusTimer)return;
+  statusTimer=setInterval(pollStatus,900);
+}
+function stopStatusPolling(){
+  if(statusTimer){clearInterval(statusTimer);statusTimer=null;}
+}
+async function pollStatus(){
+  let d;
+  try{d=await api("/api/run/status",null);}
+  catch(e){return;}
+  if(!d.done)return;
+  finishRunUI();
+  if(d.result){
+    installRun(d.result,"live");
+    const st=d.result.run_status||{};
+    if(d.stopped)toast("已停止：保留已讨论的对话与方案");
+    else toast(st.degraded?"⚠ LLM 失败，已降级":st.is_real_llm?`真 LLM ✓ ${st.llm_ok||0} 次`:"mock 运行完成");
+  }else if(d.error){
+    toast("失败："+d.error);
+    const b=$("#sourceBadge");b.textContent="运行失败";b.className="badge err";b.title=d.error;
+  }
+  loadLogs();
+}
+async function doStop(){
+  if(!state.online)return;
+  $("#stopBtn").disabled=true;
+  try{
+    const d=await api("/api/stop",{});
+    toast(d.delivered?"已发出停止指令，正在收尾…":"当前没有正在运行的协商");
+  }catch(e){toast("停止失败："+e.message);$("#stopBtn").disabled=false;}
+}
+async function doCompare(){
+  const cfg=currentCfg();
+  const eff=effectiveRun();
+  if(eff.runMode==="snapshot"){
+    if(state.compare){renderResult();switchTab("result");toast("快照模式：显示内置三组对照");}
+    else toast("快照模式：暂无内置对照");
+    return;
+  }
+  if(eff.runMode==="guest"&&!guestHasKey()){
+    toast("「我的 key」模式需先填写你的 key（或三台设备分别填写）；未填写请改用「站长 key」或「快照」");
+    return;
+  }
+  if(!state.online){toast("当前未连接服务，仅「快照」模式可用；选「站长 key / 我的 key」需先启动服务");return;}
+  $("#compareBtn").disabled=true;toast("三组对照运行中…");startLogPolling();
+  try{
+    await ensureTaskSaved();
+    await ensureRulesSaved();
+    await ensureHintSaved();
+    const d=await api("/api/compare",cfg);
+    state.compare=d;state.meta=d.meta;
+    installRun(d.runs.find(x=>x.protocol.name===cfg.protocol)||d.runs[2],"live");
+    switchTab("result");toast("三组对照完成");
+  }catch(e){toast("失败："+e.message);loadLogs();}
+  finally{$("#compareBtn").disabled=false;stopLogPolling();}
+}
+async function doSave(){
+  if(state.deployment==="cloud"){toast("云端部署：key 只放在云端密钥，无需保存到 .env");return;}
+  const cfg=currentCfg();const key=$("#cfgKey").value.trim();
+  if(!state.online){toast("离线快照模式，需启动服务");return;}
+  const body={LLM_BACKEND:cfg.agent_mode==="per_agent"?"api":cfg.backend,
+    LLM_PROVIDER:cfg.provider,LLM_MODEL:cfg.model,
+    SEED:String(cfg.seed),LLM_JSON_MODE:cfg.json_mode?"1":"0",
+    LLM_TIMEOUT:String(cfg.timeout),LLM_MAX_TOKENS:String(cfg.max_tokens),
+    AGENT_MODE:cfg.agent_mode};
+  if(key)body.LLM_API_KEY=key;
+  if(cfg.agent_mode==="per_agent"){
+    KEYS.forEach(k=>{
+      const card=$(`[data-api="${k}"]`);if(!card)return;
+      const p=PREFIX[k];
+      body[p+"_PROVIDER"]=card.querySelector("[data-ap='provider']").value;
+      const model=card.querySelector("[data-ap='model']").value.trim();
+      const url=card.querySelector("[data-ap='base_url']").value.trim();
+      const ownKey=card.querySelector("[data-ap='key']").value.trim();
+      if(model)body[p+"_MODEL"]=model;
+      if(url)body[p+"_BASE_URL"]=url;
+      if(ownKey)body[p+"_API_KEY"]=ownKey;
+    });
+  }
+  try{
+    const d=await api("/api/config",body);
+    state.meta=d.meta;syncMetaToUI();$("#cfgKey").value="";toast("已保存到 .env");
+  }catch(e){toast("失败："+e.message);}
+}
+const VIEW_IDS={task:"viewTask",chat:"viewChat",result:"viewResult"};
+function switchTab(name){
+  state.tab=name;
+  $$(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===name));
+  $$(".view").forEach(v=>v.classList.toggle("active",v.id===VIEW_IDS[name]));
+}
+
+/* ---------------- 启动 ---------------- */
+function bindUI(){
+  $("#drawerBtn").addEventListener("click",()=>$("#drawer").classList.toggle("open"));
+  $$(".tab").forEach(t=>t.addEventListener("click",()=>switchTab(t.dataset.tab)));
+  $("#runBtn").addEventListener("click",doRun);
+  $("#compareBtn").addEventListener("click",doCompare);
+  $("#stopBtn").addEventListener("click",doStop);
+  $("#saveBtn").addEventListener("click",doSave);
+  $("#saveRulesBtn").addEventListener("click",saveRules);
+  $("#saveHintBtn").addEventListener("click",saveHint);
+  $("#clearRulesBtn").addEventListener("click",clearRules);
+  $("#clearHintBtn").addEventListener("click",clearHint);
+  $("#logBtn").addEventListener("click",()=>toggleLogPanel());
+  $("#logClose").addEventListener("click",()=>toggleLogPanel(false));
+  $("#logRefresh").addEventListener("click",loadLogs);
+  $("#logClear").addEventListener("click",clearLogs);
+  $("#resetBtn").addEventListener("click",()=>{state.agents=defaultAgents();saveAgents();renderAgentCfg();renderChat();toast("已重置");});
+  $("#playBtn").addEventListener("click",togglePlay);
+  $("#nextBtn").addEventListener("click",()=>{stopPlay();setCursor(state.cursor+1);});
+  $("#prevBtn").addEventListener("click",()=>{stopPlay();setCursor(state.cursor-1);});
+  $("#allBtn").addEventListener("click",()=>{stopPlay();setCursor(state.run?state.run.messages.length:0);});
+  $("#rewindBtn").addEventListener("click",()=>{stopPlay();setCursor(0);});
+  $("#cfgRunMode").addEventListener("change",()=>{state.cfg.runMode=$("#cfgRunMode").value;});
+  $("#cfgModel").addEventListener("input",()=>{state.cfg.model=$("#cfgModel").value;});
+  $("#cfgSeed").addEventListener("input",()=>{state.cfg.seed=Number($("#cfgSeed").value)||42;});
+  $("#cfgJson").addEventListener("change",()=>{state.cfg.json_mode=$("#cfgJson").checked;});
+}
+
+async function boot(){
+  bindUI();
+  // 1) 先装载内联离线快照，保证脱离服务也能看到完整界面
+  try{
+    const raw=$("#offline-snapshot").textContent.trim();
+    state.snapshot=raw?JSON.parse(raw):null;
+  }catch(e){state.snapshot=null;}
+  if(state.snapshot&&state.snapshot.compare){
+    state.compare=state.snapshot.compare;
+    state.meta=state.snapshot.meta||null;
+    const runs=state.compare.runs||[];
+    if(runs.length)installRun(runs.find(x=>x.protocol.name==="structured")||runs[0],"snapshot");
+  }
+  renderProtocols();renderProviders();renderAgentCfg();syncMetaToUI();renderChat();renderResult();
+
+  // 2) 探测本地服务；连上了就可以改配置、真跑
+  try{
+    const ctl=new AbortController();setTimeout(()=>ctl.abort(),1200);
+    const h=await fetch("/api/health",{signal:ctl.signal});
+    if(!h.ok)throw new Error("no");
+    const d=await api("/api/meta",null);
+    state.meta=d.meta;state.online=true;
+    syncMetaToUI();renderProtocols();
+    $("#connBadge").textContent=state.deployment==="cloud"?"已连接云端服务":"已连接本地服务";
+    $("#connBadge").className="badge live";
+    $("#compareBtn").disabled=false;
+  }catch(e){
+    state.online=false;
+    $("#connBadge").textContent="离线快照（真跑需启动服务）";
+    $("#connBadge").className="badge off";
+    $("#saveBtn").disabled=true;
+    $("#saveRulesBtn").disabled=true;
+    $("#runBtn").title="快照模式始终可用；选「站长 key / 我的 key」需先启动服务";
+  }
+  // 支持 ?view=result / ?view=chat 直达，方便演示与截图
+  const q=new URLSearchParams(location.search);
+  const v=q.get("view");
+  if(v==="task"||v==="result"||v==="chat")switchTab(v);
+  // ?autorun=mock    强制 mock 自检（不消耗 key）
+  // ?autorun=current  按抽屉当前配置实跑一次（真 LLM 会消耗额度）
+  const ar=q.get("autorun");
+  if((ar==="mock"||ar==="current")&&state.online){
+    if(ar==="mock")$("#cfgMockCheck").checked=true;
+    doRun();   // 复用异步 + 轮询流程，支持中途停止
+  }
+  // ?focus=api 打开后直接把抽屉滚到「三个 Agent 独立 API」配置区
+  const focusId=q.get("focus");
+  if(focusId==="api"||focusId==="hint"){
+    if(!$("#drawer").classList.contains("open"))$("#drawer").classList.add("open");
+    const el=$(focusId==="api"?"#agentApiCfg":"#cfgHint");
+    if(el&&el.scrollIntoView)el.scrollIntoView({block:"center"});
+  }
+  loadLogs();   // 静默拉取一次，只用于决定是否点亮红点
+  if(q.get("logs")==="1")toggleLogPanel(true);
+}
+boot();
+</script>
+</body>
+</html>
