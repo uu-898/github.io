@@ -34,7 +34,7 @@
   <div class="qa-body">
 <h1>Why Deploy a Complex Distributed Large-Model System — Aren&#x27;t the Existing Solutions Enough?</h1>
 <hr/>
-<h2>Part 1｜A Single Scenario That Packs In Every Failure Point</h2>
+<h2 id="part1">Part 1｜A Single Scenario That Packs In Every Failure Point</h2>
 <h3>1.1 Scenario Setup</h3>
 <p><strong>The &quot;make-to-order machining + assembly&quot; workshop of an automotive Tier-1 parts supplier.</strong></p>
 <p><strong>Resource side (48 units/sets of heterogeneous resources)</strong></p>
@@ -195,8 +195,8 @@
 </tbody></table>
 <hr/>
 <h2><mark>Part 3｜The Part This Paper Sets Out to Solve</mark></h2>
-<p>The problem setting of this paper carries on from the scenario in Part 1 and the list in Part 2, and is divided into two parts: <strong>3.1 covers what is tackled via the distributed agent approach</strong>, and <strong>3.2 covers what is attempted</strong>.</p>
-<h3>3.1 What Is Tackled via Distributed Agents</h3>
+<p>The problem setting of this paper carries on from the scenario in Part 1 and the list in Part 2, and is divided into two parts: <strong>3.1 covers what is to be tackled via the distributed agent approach</strong>, and <strong>3.2 covers what is attempted</strong>.</p>
+<h3>3.1 What Is to Be Tackled via Distributed Agents</h3>
 <h4>3.1.1 Original Scenario 3: The Entanglement of Assignment and Sequencing</h4>
 <blockquote><strong>A note on numbering</strong>: &quot;Original Scenario 3&quot; here refers to the item &quot;each operation has multiple candidate machine tools, and once the flexible routing scale grows it jams&quot; in the older list; in the structure of this version it corresponds to <strong>S5, S6, S7, S8</strong> and <strong>Breakpoints 1 and 2</strong>.</blockquote>
 <p><strong>(1) Why the conventional route fails here.</strong> The essence of the entanglement is that assignment and sequencing presuppose each other: sequencing depends on assignment to determine a single machine&#x27;s queue, and assignment depends on sequencing to evaluate blocking and changeover costs. Exact solving is thus blocked by the extremely weak linear relaxation caused by the disjunctive constraints \[1\]\[24]; although metaheuristics can bypass the solver, they must customize encoding and neighborhood for the joint &quot;assignment + sequencing&quot; decision, and rely on neighborhood feasibility theorems (the Mastrolilli &amp; Gambardella system \[1\]\[25]) to ensure that a move does not violate process feasibility — and once a constraint changes, the four-layer apparatus is reworked in a chain reaction \[23\]\[26\]\[27\]\[29\]\[30].</p>
@@ -222,7 +222,7 @@
 <p><strong>(5) Known gaps.</strong> LEA&#x27;s negotiation handles only the overlap conflict of &quot;multiple parties selecting the same candidate&quot;, and <strong>does not perform joint feasibility verification</strong>: proposals that violate capability or precedence constraints fail only at the execution stage, and are then corrected retrospectively via failure memory [52]. This gap is directly related to the direction in which the literature is converging — providing feasibility guarantees for the distributed FJSP via logic-based Benders decomposition [54], and checking the task-allocation results of LLM multi-agent systems via logic verification [53]. The positioning of this paper on 3.1 is therefore: <strong>inject the semantic capabilities that an LLM can provide into an already validated distributed negotiation route, and add a proposal-level feasibility pre-verification step</strong>, rather than starting from scratch with a new distributed paradigm.</p>
 <p><strong>Literature</strong>: \[1\]\[23\]\[24\]\[25\]\[26\]\[27\]\[29\]\[30\]\[52\]\[53\]\[54]</p>
 <hr/>
-<h4>3.1.2 How the System Responds Once Disturbances Are Introduced</h4>
+<h4>3.1.2 How the System Is Intended to Respond Once Disturbances Are Introduced</h4>
 <blockquote><strong>Mapping</strong>: this section corresponds to <strong>S11–S20</strong> and <strong>Breakpoints 4, 5 and 6</strong>.</blockquote>
 <p>Disturbances in this scenario fall into two classes, <strong>exogenous injection</strong> and <strong>endogenous occurrence</strong>, which place different demands on the system: the former are <strong>constraints and instructions</strong> newly arriving at runtime, the latter are <strong>real-time changes</strong> in the state of the resources themselves. The common weakness of conventional approaches against both is that the model and the algorithm are fixed before deployment, and there is no channel for expressing runtime changes.</p>
 <h5>(1) Manually added temporary constraints, expediting, or restricted speech</h5>
