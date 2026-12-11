@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Multi-Agent Negotiation of Joint Constraints · Junyu ZHANG</title>
 <link rel="stylesheet" href="../assets/site.css" />
+<style>
+  .mri h3{font-size:20px;font-weight:600;margin:36px 0 12px;}
+  .mri h4{font-size:17px;font-weight:600;margin:26px 0 10px;}
+  .mri h5{font-size:15px;font-weight:600;margin:20px 0 4px;}
+  .mri table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px;}
+  .mri th,.mri td{border:1px solid var(--border);padding:8px 11px;text-align:left;vertical-align:top;}
+  .mri th{background:#f6f8fa;font-weight:600;}
+  .mri ul{margin:6px 0 10px;}
+</style>
 </head>
 <body>
 <div class="page">
@@ -44,6 +53,102 @@
     <li>The result view shows the transcript, an information-isolation audit, and a
         feasibility / execution report.</li>
   </ul>
+
+  <section class="mri" aria-label="Minimal Reproducible Instance">
+    <p>
+      This method targets FJSP-SDST (the Flexible Job Shop Scheduling Problem with
+      Sequence-Dependent Setup Times), which is NP-hard. The contribution of this paper lies not
+      in computational performance, but in <b>mechanism-level decomposability and extensible
+      interfaces</b>.
+    </p>
+    <p>
+      Decomposability refers to the following: the joint scheduling decisions in FJSP-SDST —
+      assignment, sequencing, start times, disturbance response, and so on — need not be solved
+      as a one-shot global joint optimization problem; instead, they can be decomposed into
+      several independently evolving negotiation stages, each relying only on local states and
+      advancing through a bounded number of negotiation rounds. Extensible interfaces refers to
+      the following: these negotiation stages reserve attachment points for a series of
+      constraints that current algorithms cannot handle in practice — blocking, BOM, AGV, rework,
+      non-regular criteria, disturbances, and distributed architecture; when a new constraint is
+      added, it is attached to the existing stages rather than triggering a separate bottom-up
+      algorithm for each additional constraint.
+    </p>
+    <p>
+      Accordingly, this paper does not claim that the proposed multi-agent negotiation mechanism
+      outperforms MILP, CP, B&amp;B, or metaheuristics on FJSP-SDST, nor does it claim to have
+      solved the complete constraints of real-world scenarios, including scale explosion,
+      blocking, AGV, BOM, rework, electricity pricing periods, and disturbances.
+    </p>
+    <p>
+      <b>What this paper claims</b> is the following: focusing first on the coupled structure of
+      joint assignment–sequencing decisions, it verifies on a minimal reproducible instance with
+      a hand-computable optimal solution that the schedule produced by decomposed negotiation is
+      consistent with the known optimal solution (C<sub>max</sub> = 6). This instance thereby
+      constitutes a mechanism baseline, whose role is not performance benchmarking but rather
+      providing an attributable reference point for subsequent step-by-step extension — so that
+      failures can be attributed to the mechanism itself, to scale growth, or to the missing
+      expression of a particular constraint, rather than being conflated and left undiagnosable.
+    </p>
+    <p>
+      <b>Next</b>, this paper will extend step by step along two directions — <b>disturbance
+      response</b> and <b>non-regular criteria</b> — and through this extension process will test
+      and refine the aforementioned decomposability and extensible interfaces.
+    </p>
+
+    <h3>Minimal Reproducible Instance</h3>
+
+    <h4>1. The Master Task Board</h4>
+    <p>
+      Only <b>2 jobs, 4 operations, 3 machines</b>, yet it already clearly exposes the
+      entanglement of "assignment depends on sequencing, sequencing depends on assignment".
+      Goal: finish all jobs as early as possible: min(C<sub>max</sub>).
+      Within each job, the operation order is fixed; each operation can only choose one machine
+      from its given set.
+    </p>
+    <table>
+      <thead><tr><th>Job</th><th>Operation</th><th>Predecessor</th><th>Available machines &amp; processing time p</th></tr></thead>
+      <tbody>
+        <tr><td>J1</td><td>O11</td><td>—</td><td>M1: 2; M2: 4</td></tr>
+        <tr><td>J1</td><td>O12</td><td>O11</td><td>M2: 2; M3: 5</td></tr>
+        <tr><td>J2</td><td>O21</td><td>—</td><td>M1: 4; M3: 2</td></tr>
+        <tr><td>J2</td><td>O22</td><td>O21</td><td>M2: 3; M3: 4</td></tr>
+      </tbody>
+    </table>
+    <p>Setup rules (identical across all three machines, but each machine executes them privately):</p>
+    <ul>
+      <li>Two adjacent operations of the <b>same job</b> on one machine: setup time S = 0;</li>
+      <li>Adjacent operations in the order <b>J2 → J1</b>: setup time S = 1;</li>
+      <li>Adjacent operations in the order <b>J1 → J2</b>: setup time S = 5;</li>
+      <li>The first operation on each machine has no initial setup;</li>
+      <li>This scenario introduces no blocking, keeping only the setup, so that it can be computed by hand.</li>
+    </ul>
+
+    <h4>2. The Three Machines' "Private Notes"</h4>
+
+    <h5>M1's private note</h5>
+    <ul>
+      <li>I can process: O11 (time 2); O21 (time 4).</li>
+      <li>I cannot process O12, O22.</li>
+      <li>My adjacent-operation setup: same job 0; J2 → J1 1; J1 → J2 5.</li>
+      <li>Initially idle, no setup for the first operation.</li>
+    </ul>
+
+    <h5>M2's private note</h5>
+    <ul>
+      <li>I can process: O11 (time 4); O12 (time 2); O22 (time 3).</li>
+      <li>I cannot process O21.</li>
+      <li>My adjacent-operation setup: same job 0; J2 → J1 1; J1 → J2 5.</li>
+      <li>Initially idle, no setup for the first operation.</li>
+    </ul>
+
+    <h5>M3's private note</h5>
+    <ul>
+      <li>I can process: O21 (time 2); O12 (time 5); O22 (time 4).</li>
+      <li>I cannot process O11.</li>
+      <li>My adjacent-operation setup: same job 0; J2 → J1 1; J1 → J2 5.</li>
+      <li>Initially idle, no setup for the first operation.</li>
+    </ul>
+  </section>
 
   <p>
     <!-- TODO: link to the code repository when ready -->
