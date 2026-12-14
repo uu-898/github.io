@@ -11,6 +11,8 @@
   .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
            color:#c8d4e4;font-size:14px;background:#101a28;z-index:2;transition:opacity .4s;}
   .loading.hidden{opacity:0;pointer-events:none;}
+  .tagline{font-size:22px;font-weight:600;line-height:1.4;margin:18px 0 12px;letter-spacing:-.01em;}
+  .patent{margin:0 0 8px;}
 </style>
 </head>
 <body>
@@ -23,21 +25,63 @@
     <span class="tag">3D Model</span><span class="tag">Three.js</span><span class="tag">SolidWorks</span><span class="tag">Personal Project</span>
   </div>
 
-  <p>
-    An interactive 3D view of a sailboat model built in SolidWorks. Drag to rotate, scroll to
-    zoom, right-drag to pan.
+  <p class="tagline">CROSSING SAILBOAT: A water toy that fits in a 60L hiking backpack, and can be picked up by an ordinary person in one or two days.</p>
+
+  <p class="patent">
+    <strong>Patent pending.</strong> To protect the design, only the sailboat's main frame is on
+    display. Thank you for your understanding.
   </p>
+  <p class="patent">Drag to rotate, scroll to zoom, right-drag to pan.</p>
 
   <div id="viewer">
     <div class="loading" id="loading">Loading 3D model…</div>
   </div>
-  <p class="hint">Drag to rotate · scroll to zoom · right-drag to pan</p>
 
   <h2>About</h2>
   <p>
-    <!-- TODO: describe this project. -->
-    Describe the boat, the design, or what this model represents here.
+    <strong>CROSSING SAILBOAT</strong> is a recreational sailboat that combines high stability,
+    portability, and a low barrier to entry, designed around China's geographic conditions and
+    spending power.
   </p>
+  <p><strong>Key innovations:</strong> simplified tacking + outrigger structure + inflatable folding + crab-claw lateen sail.</p>
+
+  <h3>1. The pain points of promoting sailing in China</h3>
+  <ol>
+    <li><strong>High operating barrier</strong><br>
+      Traditional single-mast monohull sailboats rely on coordinated control of the helm, sheets,
+      and winches; beginners must undergo professional training and long practice.</li>
+    <li><strong>Limited use scenarios</strong><br>
+      Requires open sea plus sufficient wind; suitable harbors are few in China and mostly far
+      from major cities.</li>
+    <li><strong>High cost</strong><br>
+      High sail-shape and structural-strength requirements → expensive to build; berthing fees,
+      transport, and maintenance form hidden costs.</li>
+    <li><strong>Mostly not portable</strong><br>
+      The usage radius is locked to the marina; the market can only reach the coastal population
+      with berths.</li>
+  </ol>
+
+  <h3>2. Existing portable solutions don't solve the problem either</h3>
+  <p>
+    Take the <strong>Minicat</strong> portable catamaran as an example — it can be disassembled,
+    but after folding it still needs a car trunk, the official tutorial takes about half an hour
+    for a single setup/takedown, and it requires assembly experience and sailing skills.
+    <strong>It is portable, but not low-barrier.</strong>
+  </p>
+
+  <h3>3. How my solution addresses each pain point</h3>
+  <ol>
+    <li><strong>High operating barrier? → fixed-position tacking</strong><br>
+      Triangular-cone structure + special universal joint + slide rail + single-line control;
+      adjusting the sail position (bow / stern) completes the tack.</li>
+    <li><strong>Limited use scenarios? → outrigger structure + crab-claw sail</strong><br>
+      Adaptable from lakes to coastal waters; at the same wind strength, speed is 20%–30% higher
+      than a traditional monohull.</li>
+    <li><strong>High cost? → about ¥20,000 RMB per boat after mass production</strong></li>
+    <li><strong>Not portable? → new-material inflation + folding design</strong><br>
+      Fits into a backpack; folding steps simplified (sail fabric needs no removal, folds only
+      once, compressible to 920 mm).</li>
+  </ol>
 </div>
 
 <script type="importmap">
