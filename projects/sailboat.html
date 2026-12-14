@@ -101,14 +101,14 @@
         color: 0xdfe6ee, roughness: 0.45, metalness: 0.15, side: THREE.DoubleSide
       });
       model.traverse(function (o) {
-        if (o.isMesh) { o.material = mat; o.castShadow = true; o.receiveShadow = true; }
+        if (o.isMesh) { o.material = mat; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
       });
 
-      // 居中
-      model.position.sub(center);
-      // 缩放：让最大尺寸约为 8 个单位
+      // 缩放到最大尺寸约 8 个单位
       const s = 8 / maxDim;
       model.scale.setScalar(s);
+      // 居中：位置补偿必须是缩放后的中心（position 与 scale 的变换顺序所致）
+      model.position.set(-center.x * s, -center.y * s, -center.z * s);
 
       scene.add(model);
 
