@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>My Sailboat · Junyu ZHANG</title>
 <link rel="stylesheet" href="../assets/site.css" />
+<style>
+  #viewer{width:100%;height:68vh;min-height:480px;border:1px solid var(--border);
+          border-radius:14px;overflow:hidden;background:#101a28;position:relative;}
+  .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+           color:#c8d4e4;font-size:14px;background:#101a28;z-index:2;transition:opacity .4s;}
+  .loading.hidden{opacity:0;pointer-events:none;}
+</style>
 </head>
 <body>
 <div class="page">
@@ -13,14 +20,17 @@
   <h1>My Sailboat</h1>
   <p class="meta">Interactive 3D model viewer</p>
   <div class="tags">
-    <span class="tag">3D Model</span><span class="tag">Three.js</span><span class="tag">Personal Project</span>
+    <span class="tag">3D Model</span><span class="tag">Three.js</span><span class="tag">SolidWorks</span><span class="tag">Personal Project</span>
   </div>
 
   <p>
-    An interactive 3D view of a sailboat model. Drag to rotate, scroll to zoom, right-drag to pan.
+    An interactive 3D view of a sailboat model built in SolidWorks. Drag to rotate, scroll to
+    zoom, right-drag to pan.
   </p>
 
-  <div id="viewer"></div>
+  <div id="viewer">
+    <div class="loading" id="loading">Loading 3D model…</div>
+  </div>
   <p class="hint">Drag to rotate · scroll to zoom · right-drag to pan</p>
 
   <h2>About</h2>
@@ -41,66 +51,90 @@
 <script type="module">
   import * as THREE from 'three';
   import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
   const container = document.getElementById('viewer');
+  const loading = document.getElementById('loading');
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xeaf1f7);
+  scene.background = new THREE.Color(0x101a28);
 
   const camera = new THREE.PerspectiveCamera(
-    45, container.clientWidth / container.clientHeight, 0.1, 100);
-  camera.position.set(5, 3, 7);
+    45, container.clientWidth / container.clientHeight, 0.1, 2000);
+  camera.position.set(8, 6, 10);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
   container.appendChild(renderer.domElement);
 
-  scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.3);
-  sun.position.set(6, 9, 5);
+  // ---- lighting ----
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x33445a, 0.9));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  sun.position.set(12, 18, 10);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
   scene.add(sun);
+  const rim = new THREE.DirectionalLight(0x8899cc, 0.6);
+  rim.position.set(-8, 4, -6);
+  scene.add(rim);
 
-  // ---- placeholder sailboat built from primitives ----
-  // TODO: replace this group with your real model via GLTFLoader / OBJLoader.
-  const boat = new THREE.Group();
+  // ---- ground grid ----
+  const grid = new THREE.GridHelper(40, 40, 0x33507a, 0x1c2b40);
+  scene.add(grid);
 
-  const hull = new THREE.Mesh(
-    new THREE.BoxGeometry(2.4, 0.5, 0.9),
-    new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.7 }));
-  hull.position.y = 0.25;
-  boat.add(hull);
+  const loader = new GLTFLoader();
+  loader.load(
+    '../models/sailboat.glb',
+    function (gltf) {
+      const model = gltf.scene;
 
-  const mast = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.05, 0.06, 2.6),
-    new THREE.MeshStandardMaterial({ color: 0x4a3421, roughness: 0.7 }));
-  mast.position.y = 0.5 + 1.3;
-  boat.add(mast);
+      // 计算包围盒，居中并归一化到合适大小
+      const box = new THREE.Box3().setFromObject(model);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z);
 
-  const sailShape = new THREE.Shape();
-  sailShape.moveTo(0, 0);
-  sailShape.lineTo(1.55, 0);
-  sailShape.lineTo(0, 1.95);
-  sailShape.closePath();
-  const sail = new THREE.Mesh(
-    new THREE.ShapeGeometry(sailShape),
-    new THREE.MeshStandardMaterial({ color: 0xf7f7f7, roughness: 0.8, side: THREE.DoubleSide }));
-  sail.position.set(-0.06, 0.55, 0);
-  boat.add(sail);
+      // 模型无材质 → 统一赋一个灰白金属材质，让轮廓清晰
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xdfe6ee, roughness: 0.45, metalness: 0.15, side: THREE.DoubleSide
+      });
+      model.traverse(function (o) {
+        if (o.isMesh) { o.material = mat; o.castShadow = true; o.receiveShadow = true; }
+      });
 
-  const water = new THREE.Mesh(
-    new THREE.CircleGeometry(6, 48),
-    new THREE.MeshStandardMaterial({ color: 0x9fc3dd, roughness: 0.9 }));
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = -0.02;
-  scene.add(water);
+      // 居中
+      model.position.sub(center);
+      // 缩放：让最大尺寸约为 8 个单位
+      const s = 8 / maxDim;
+      model.scale.setScalar(s);
 
-  scene.add(boat);
+      scene.add(model);
+
+      // 相机对准模型
+      const target = new THREE.Vector3(0, 0, 0);
+      controls.target.copy(target);
+      controls.update();
+
+      loading.classList.add('hidden');
+    },
+    function (xhr) {
+      if (xhr.total) {
+        const pct = Math.round((xhr.loaded / xhr.total) * 100);
+        loading.textContent = 'Loading 3D model… ' + pct + '%';
+      }
+    },
+    function (err) {
+      console.error(err);
+      loading.textContent = 'Failed to load 3D model.';
+    }
+  );
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.target.set(0, 1.1, 0);
-  controls.update();
+  controls.dampingFactor = 0.08;
+  controls.target.set(0, 0, 0);
 
   function animate(){
     requestAnimationFrame(animate);
