@@ -108,12 +108,15 @@
       const s = 8 / maxDim;
       model.scale.setScalar(s);
       // 居中：位置补偿必须是缩放后的中心（position 与 scale 的变换顺序所致）
-      model.position.set(-center.x * s, -center.y * s, -center.z * s);
+      // 水平方向居中；竖直方向让包围盒底部 (min.y) 落在 y=0，即船底贴住网格面
+      const liftY = (center.y - box.min.y) * s; // 缩放后的半高，向上抬这么多让 min.y = 0
+      model.position.set(-center.x * s, liftY, -center.z * s);
 
       scene.add(model);
 
-      // 相机对准模型
-      const target = new THREE.Vector3(0, 0, 0);
+      // 相机对准模型中部高度（约船身中心）
+      const midY = (size.y * s) / 2;
+      const target = new THREE.Vector3(0, midY, 0);
       controls.target.copy(target);
       controls.update();
 
