@@ -61,22 +61,20 @@
 
   const camera = new THREE.PerspectiveCamera(
     45, container.clientWidth / container.clientHeight, 0.1, 2000);
-  camera.position.set(12, 9, 15);
+  camera.position.set(11, 15, 9); // 初始为空中俯瞰视角，与模型展示图一致
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
   container.appendChild(renderer.domElement);
 
   // ---- lighting ----
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x33445a, 0.9));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  // 不开阴影贴图：薄帆面上的自阴影会造成生硬黑边，环境光+双向光更干净自然
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x3a4a60, 1.05));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.25);
   sun.position.set(12, 18, 10);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
   scene.add(sun);
-  const rim = new THREE.DirectionalLight(0x8899cc, 0.6);
+  const rim = new THREE.DirectionalLight(0x8fa2c4, 0.55);
   rim.position.set(-8, 4, -6);
   scene.add(rim);
 
@@ -101,7 +99,7 @@
         color: 0xdfe6ee, roughness: 0.45, metalness: 0.15, side: THREE.DoubleSide
       });
       model.traverse(function (o) {
-        if (o.isMesh) { o.material = mat; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
+        if (o.isMesh) { o.material = mat; o.frustumCulled = false; }
       });
 
       // 缩放到最大尺寸约 8 个单位
@@ -140,6 +138,18 @@
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.target.set(0, 0, 0);
+  // 自动缓慢旋转（纯相机运动，不产生任何额外网络流量；用户拖拽时自动暂停）
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 0.8;
+  // 用户手动操作时暂停自动旋转，松手 3 秒后恢复
+  let rotateTimer = null;
+  controls.addEventListener('start', function(){
+    controls.autoRotate = false;
+    if (rotateTimer) clearTimeout(rotateTimer);
+  });
+  controls.addEventListener('end', function(){
+    rotateTimer = setTimeout(function(){ controls.autoRotate = true; }, 3000);
+  });
 
   function animate(){
     requestAnimationFrame(animate);
