@@ -6,3 +6,4 @@ desktop.ini
 # local preview caches
 *.log
 images/cover.jpg.jpg
+.shots/
