@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>French Unemployment in the 1990s and Its Implications for China · Junyu ZHANG</title>
+<link rel="stylesheet" href="../assets/site.css" />
+<style>
+  .deck-frame{width:100%;border:none;display:block;margin:20px 0 0;background:transparent;}
+  .intro-space{min-height:72px;}
+</style>
+</head>
+<body>
+<div class="page">
+  <a class="back" href="../index.html">← Back to home</a>
+
+  <h1>French Unemployment in the 1990s and Its Implications for China</h1>
+  <p class="meta">A French-language slide report on France's 1990s unemployment crisis</p>
+  <div class="tags">
+    <span class="tag">French Report</span><span class="tag">Enterprises Growing Through Crises</span><span class="tag">Commonalities in Unemployment Causes</span>
+  </div>
+
+  <!-- =====================
+       English introduction (to be added)
+       ===================== -->
+  <div class="intro-space"></div>
+
+  <iframe class="deck-frame" id="deck" src="french-unemployment-deck.html"
+          title="French unemployment slide deck"></iframe>
+</div>
+
+<script>
+  (function () {
+    var f = document.getElementById('deck');
+    function sync() {
+      try {
+        var d = f.contentDocument;
+        if (!d) return;
+        var h = d.documentElement.scrollHeight;
+        if (h > 100) f.style.height = h + 'px';
+      } catch (e) {}
+    }
+    f.addEventListener('load', function () { sync(); setTimeout(sync, 300); });
+    window.addEventListener('resize', function () { setTimeout(sync, 200); });
+  })();
+</script>
+</body>
+</html>
